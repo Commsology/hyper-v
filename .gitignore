@@ -1,0 +1,13 @@
+.env
+*.pem
+*.key
+*-key
+*-key.pub
+*.swk
+
+# Binaries and install media
+*.exe
+scvvm/
+
+# Claude Code
+.claude/

@@ -1,0 +1,291 @@
+#!/usr/bin/env bash
+#
+# Fake ibmcloud for tests/test-provision.sh. It never touches IBM Cloud.
+# Every call is appended to $FAKE_DIR/calls.log. State lives in $FAKE_DIR.
+#
+# Behaviour switches (environment):
+#   FAKE_CAP_FAIL    space-separated "name@zone" or "name@zone@profile" entries: that
+#                    bare metal server ends in status failed with reason
+#                    cannot_start_capacity ("name@zone" matches every profile)
+#   FAKE_OTHER_FAIL  same format, but the reason is internal_error
+#   FAKE_NO_RG       set: "resource group" fails
+#
+# Like IBM Cloud, a running bare metal server or instance cannot be deleted:
+# it must be stopped first (a failed server can be deleted as it is).
+#
+# Dependencies modelled (tests seed these files in $FAKE_DIR):
+#   holds-<rip-id>   contains a server id: the reserved IP cannot be deleted
+#                    while res/<server id> exists (it is bound to an interface)
+#   attach-<vol-id>  contains an instance id: the volume cannot be deleted
+#                    while res/<instance id> exists
+#   tables/<vpc-id>  lines "table-id|name|is_default"
+#   meta-<server id> "vpc-id|sg-id|primary-ip-id|resource-group-name|vpc-name|subnet-id|profile":
+#                    extra fields in the server JSON, for servers seeded by a test
+#   pgw-of-<subnet>  public gateway id shown by "subnet"
+#   keys             lines "id|name" (key-create appends)
+#   region-<id>      contains a region (such as eu-es): the id exists only there
+#   routes/<table>   lines "route-id|origin"; a table with routes cannot be
+#                    deleted, and a VPC with a non-default table cannot be deleted
+set -u
+: "${FAKE_DIR:?FAKE_DIR must be set}"
+mkdir -p "$FAKE_DIR/res" "$FAKE_DIR/tables" "$FAKE_DIR/routes"
+# "target" reads and sets the region. A read changes nothing, so it is not logged.
+if [[ "${1:-}" == "target" ]]; then
+    if [[ "${2:-}" == "-r" ]]; then
+        echo "$*" >> "$FAKE_DIR/calls.log"; echo "${3:?region}" > "$FAKE_DIR/region"; exit 0
+    fi
+    echo "{\"region\":{\"name\":\"$(cat "$FAKE_DIR/region" 2>/dev/null || echo eu-de)\"}}"; exit 0
+fi
+echo "$*" >> "$FAKE_DIR/calls.log"
+
+next_id() { # prefix
+    local n=0
+    [[ -f "$FAKE_DIR/counter-$1" ]] && n=$(<"$FAKE_DIR/counter-$1")
+    n=$((n + 1)); echo "$n" > "$FAKE_DIR/counter-$1"
+    echo "$1-$n"
+}
+
+# arg_after FLAG ARGS... prints the value following FLAG
+arg_after() {
+    local flag="$1"; shift
+    while (($#)); do
+        if [[ "$1" == "$flag" ]]; then echo "${2:-}"; return 0; fi
+        shift
+    done
+    return 0
+}
+
+in_list() { # "name@zone" LIST
+    local x
+    for x in $2; do [[ "$x" == "$1" ]] && return 0; done
+    return 1
+}
+
+# resolve_bm REF: a bare metal server id from an id or a name (like the real CLI)
+resolve_bm() {
+    local f
+    [[ -f "$FAKE_DIR/res/$1" ]] && { echo "$1"; return 0; }
+    for f in "$FAKE_DIR"/res/bm-*; do
+        [[ -f "$f" ]] || continue
+        [[ "$(cut -d'|' -f1 "$f")" == "$1" ]] && { basename "$f"; return 0; }
+    done
+    echo "not found" >&2; exit 1
+}
+
+exists_or_404() { [[ -f "$FAKE_DIR/res/$1" ]] || { echo "not found" >&2; exit 1; }; }
+
+if [[ "${1:-}" == "resource" && "${2:-}" == "group" ]]; then
+    [[ -n "${FAKE_NO_RG:-}" ]] && { echo "resource group not found" >&2; exit 1; }
+    echo "rg-0001"; exit 0
+fi
+
+if [[ "${1:-}" == "tg" && "${2:-}" == "connection-create" ]]; then
+    id=$(next_id conn); touch "$FAKE_DIR/res/$id"
+    echo "{\"id\":\"$id\",\"name\":\"$(arg_after --name "$@")\"}"; exit 0
+fi
+if [[ "${1:-}" == "tg" && "${2:-}" == "connection-delete" ]]; then
+    rm -f "$FAKE_DIR/res/$4"; exit 0
+fi
+if [[ "${1:-}" == "tg" && "${2:-}" == "connection" ]]; then
+    exists_or_404 "$4"; echo "{\"id\":\"$4\"}"; exit 0
+fi
+
+[[ "${1:-}" == "is" ]] || { echo "fake ibmcloud: UNKNOWN $*" >&2; exit 99; }
+cmd="${2:-}"; shift 2
+# A resource listed in region-<id> exists only in that region (default eu-de): a call that names
+# it while the target is another region fails with "not found", as the real CLI does.
+if [[ -n "${1:-}" && -f "$FAKE_DIR/region-$1" && "$(<"$FAKE_DIR/region-$1")" != "$(cat "$FAKE_DIR/region" 2>/dev/null || echo eu-de)" ]]; then
+    echo "not found in this region" >&2; exit 1
+fi
+
+case "$cmd" in
+images)
+    cat <<'JSON'
+[
+ {"id":"img-dc-old","name":"ibm-windows-server-2025-full-datacenter-amd64-5","status":"available","created_at":"2026-09-01T00:00:00Z"},
+ {"id":"img-dc-new","name":"ibm-windows-server-2025-full-datacenter-amd64-6","status":"available","created_at":"2026-10-01T00:00:00Z"},
+ {"id":"img-dc-dep","name":"ibm-windows-server-2025-full-datacenter-amd64-7","status":"deprecated","created_at":"2026-11-01T00:00:00Z"},
+ {"id":"img-std-old","name":"ibm-windows-server-2025-full-standard-amd64-3","status":"available","created_at":"2026-09-01T00:00:00Z"},
+ {"id":"img-std-new","name":"ibm-windows-server-2025-full-standard-amd64-4","status":"available","created_at":"2026-10-01T00:00:00Z"},
+ {"id":"img-other","name":"ibm-ubuntu-24-04-amd64-1","status":"available","created_at":"2026-11-02T00:00:00Z"}
+]
+JSON
+    ;;
+vpc-create)
+    id=$(next_id vpc); touch "$FAKE_DIR/res/$id"
+    echo "rt-def-$id|default|true" > "$FAKE_DIR/tables/$id"
+    echo "{\"id\":\"$id\",\"name\":\"$1\",\"crn\":\"crn:v1:fake:$id\"}" ;;
+vpc-address-prefix-create)
+    id=$(next_id pfx); touch "$FAKE_DIR/res/$id"
+    echo "{\"id\":\"$id\",\"name\":\"$1\",\"cidr\":\"$4\"}" ;;
+public-gateway-create)
+    id=$(next_id pgw); touch "$FAKE_DIR/res/$id"
+    echo "{\"id\":\"$id\",\"name\":\"$1\"}" ;;
+subnet-create)
+    id=$(next_id subnet)
+    arg_after --ipv4-cidr-block "$@" > "$FAKE_DIR/res/$id"
+    echo "{\"id\":\"$id\",\"name\":\"$1\",\"ipv4_cidr_block\":\"$(arg_after --ipv4-cidr-block "$@")\"}" ;;
+subnet)
+    exists_or_404 "$1"
+    if [[ -f "$FAKE_DIR/pgw-of-$1" ]]; then
+        echo "{\"id\":\"$1\",\"public_gateway\":{\"id\":\"$(<"$FAKE_DIR/pgw-of-$1")\"}}"
+    else
+        echo "{\"id\":\"$1\"}"
+    fi ;;
+security-group-create)
+    id=$(next_id sg); touch "$FAKE_DIR/res/$id"; echo "$id|$1|$2" >> "$FAKE_DIR/sgs"
+    echo "{\"id\":\"$id\",\"name\":\"$1\"}" ;;
+security-groups)
+    jq -Rsc 'split("\n") | map(select(length>0) | split("|") | {id:.[0],name:.[1],vpc:{id:.[2]}})' "$FAKE_DIR/sgs" 2>/dev/null || echo "[]" ;;
+security-group-rule-add)
+    echo "{\"id\":\"rule\"}" ;;
+keys)
+    jq -Rsc 'split("\n") | map(select(length>0) | split("|") | {id:.[0],name:.[1]})' "$FAKE_DIR/keys" 2>/dev/null || echo "[]" ;;
+key-create)
+    id=$(next_id key); touch "$FAKE_DIR/res/$id"; echo "$id|$1" >> "$FAKE_DIR/keys"
+    echo "{\"id\":\"$id\",\"name\":\"$1\"}" ;;
+subnet-reserved-ip-create)
+    id=$(next_id rip); touch "$FAKE_DIR/res/$id"
+    echo "{\"id\":\"$id\",\"name\":\"$(arg_after --name "$@")\",\"address\":\"$(arg_after --address "$@")\"}" ;;
+bare-metal-server-create)
+    name=$(arg_after --name "$@"); zone=$(arg_after --zone "$@")
+    subnet=$(arg_after --pnic-subnet "$@")
+    ud=$(arg_after --user-data "$@")
+    [[ "$ud" == @* && -f "${ud#@}" ]] || { echo "user-data must be @<existing file>" >&2; exit 1; }
+    cp "${ud#@}" "$FAKE_DIR/userdata-$name"
+    id=$(next_id bm)
+    cidr=$(<"$FAKE_DIR/res/$subnet")
+    ip="${cidr%.0/24}.$(( ${id#bm-} + 4 ))"
+    final=running; reason=""
+    profile=$(arg_after --profile "$@")
+    if in_list "$name@$zone" "${FAKE_CAP_FAIL:-}" || in_list "$name@$zone@$profile" "${FAKE_CAP_FAIL:-}"; then final=failed; reason=cannot_start_capacity; fi
+    if in_list "$name@$zone" "${FAKE_OTHER_FAIL:-}"; then final=failed; reason=internal_error; fi
+    printf '%s|%s|%s|%s|%s\n' "$name" "$zone" "$final" "$reason" "$ip" > "$FAKE_DIR/res/$id"
+    echo 0 > "$FAKE_DIR/polls-$id"
+    echo "{\"id\":\"$id\",\"name\":\"$name\",\"status\":\"pending\"}" ;;
+bare-metal-server)
+    id=$(resolve_bm "$1")
+    IFS='|' read -r name zone final reason ip < "$FAKE_DIR/res/$id"
+    n=$(<"$FAKE_DIR/polls-$id"); echo $((n + 1)) > "$FAKE_DIR/polls-$id"
+    extra="{}"
+    if [[ -f "$FAKE_DIR/meta-$id" ]]; then
+        IFS='|' read -r mvpc msg mpip mrg mvname msub mprof < "$FAKE_DIR/meta-$id"
+        extra=$(jq -cn --arg v "$mvpc" --arg g "$msg" --arg p "$mpip" --arg r "$mrg" --arg vn "$mvname" \
+            --arg s "$msub" --arg pr "$mprof" --arg z "$zone" --arg ip "$ip" \
+            '{vpc:{id:$v,name:$vn,crn:("crn:v1:fake:"+$v)},resource_group:{name:$r},zone:{name:$z},profile:{name:$pr},
+              primary_network_interface:{id:("pnic-on-"+$s),subnet:{id:$s},primary_ip:{id:$p,address:$ip}}}')
+    fi
+    if [[ -f "$FAKE_DIR/stopped-$id" ]]; then
+        out="{\"id\":\"$id\",\"name\":\"$name\",\"status\":\"stopped\",\"status_reasons\":[]}"
+    elif (( n < 1 )); then
+        out="{\"id\":\"$id\",\"name\":\"$name\",\"status\":\"starting\",\"status_reasons\":[]}"
+    elif [[ "$final" == failed ]]; then
+        out="{\"id\":\"$id\",\"name\":\"$name\",\"status\":\"failed\",\"status_reasons\":[{\"code\":\"$reason\",\"message\":\"fake\"}]}"
+    else
+        out="{\"id\":\"$id\",\"name\":\"$name\",\"status\":\"running\",\"status_reasons\":[],\"primary_network_interface\":{\"primary_ip\":{\"address\":\"$ip\"}}}"
+    fi
+    printf '%s' "$out" | jq -c --argjson x "$extra" '. * $x' ;;
+instance-create)
+    name="$1"; subnet="$5"
+    ud=$(arg_after --user-data "$@")
+    [[ "$ud" == @* && -f "${ud#@}" ]] || { echo "user-data must be @<existing file>" >&2; exit 1; }
+    id=$(next_id ins)
+    cidr=$(<"$FAKE_DIR/res/$subnet")
+    k=$(next_id "ip-$subnet"); k="${k##*-}"
+    echo "$name|${cidr%.0/24}.$((k + 3))" > "$FAKE_DIR/res/$id"
+    echo "{\"id\":\"$id\",\"name\":\"$name\",\"status\":\"pending\"}" ;;
+instance)
+    exists_or_404 "$1"; IFS='|' read -r name ip < "$FAKE_DIR/res/$1"
+    st=running; [[ -f "$FAKE_DIR/stopped-$1" ]] && st=stopped
+    echo "{\"id\":\"$1\",\"name\":\"$name\",\"status\":\"$st\",\"primary_network_interface\":{\"primary_ip\":{\"address\":\"$ip\"}}}" ;;
+bare-metal-server-stop)
+    id=$(resolve_bm "$1"); touch "$FAKE_DIR/stopped-$id" ;;
+instance-stop)
+    exists_or_404 "$1"; touch "$FAKE_DIR/stopped-$1" ;;
+bare-metal-server-initialization-replace)
+    id=$(resolve_bm "$1")
+    [[ -f "$FAKE_DIR/stopped-$id" ]] || { echo "server must be stopped to be re-initialised" >&2; exit 1; }
+    [[ -n "$(arg_after --image "$@")" && -n "$(arg_after --keys "$@")" ]] || { echo "--image and --keys are required" >&2; exit 1; }
+    ud=$(arg_after --user-data "$@")
+    [[ "$ud" == @* && -f "${ud#@}" ]] || { echo "user-data must be @<existing file>" >&2; exit 1; }
+    cp "${ud#@}" "$FAKE_DIR/userdata-$(cut -d'|' -f1 "$FAKE_DIR/res/$id")"
+    touch "$FAKE_DIR/reinit-$id"
+    echo "{\"id\":\"$id\"}" ;;
+bare-metal-server-start)
+    id=$(resolve_bm "$1")
+    [[ -f "$FAKE_DIR/stopped-$id" ]] || { echo "server is not stopped" >&2; exit 1; }
+    unlink "$FAKE_DIR/stopped-$id"; echo 0 > "$FAKE_DIR/polls-$id" ;;
+bare-metal-server-network-interface)
+    # Like IBM Cloud: the server JSON has no security groups; the interface JSON does.
+    id=$(resolve_bm "$1")
+    [[ -f "$FAKE_DIR/meta-$id" ]] || { echo "Not found" >&2; exit 1; }
+    IFS='|' read -r mvpc msg mpip mrg mvname msub mprof < "$FAKE_DIR/meta-$id"
+    jq -cn --arg i "$2" --arg g "$msg" --arg p "$mpip" '{id:$i,security_groups:[{id:$g}],primary_ip:{id:$p}}' ;;
+bare-metal-server-network-interfaces)
+    id=$(resolve_bm "$1")
+    nic="pnic-$id"
+    if [[ -f "$FAKE_DIR/meta-$id" ]]; then
+        IFS='|' read -r _ _ _ _ _ msub _ < "$FAKE_DIR/meta-$id"; nic="pnic-on-$msub"
+    fi
+    jq -cn --arg i "$nic" '[{id:$i,name:("name-"+$i),interface_type:"pci",allowed_vlans:[]}]' ;;
+bare-metal-server-network-interface-update)
+    resolve_bm "$1" >/dev/null
+    jq -cn --arg i "$2" --arg n "$(arg_after --name "$@")" --arg v "$(arg_after --allowed-vlans "$@")" \
+        --arg s "$(arg_after --allow-ip-spoofing "$@")" '{id:$i,name:$n,allowed_vlans:$v,allow_ip_spoofing:$s}' ;;
+vpc-routing-table-create)
+    id=$(next_id rt); echo "$id|$(arg_after --name "$@")|false" >> "$FAKE_DIR/tables/$1"
+    echo "{\"id\":\"$id\",\"name\":\"$(arg_after --name "$@")\"}" ;;
+vpc-routing-table-route-create)
+    id=$(next_id route); echo "$id|user" >> "$FAKE_DIR/routes/$2"
+    echo "{\"id\":\"$id\",\"name\":\"$(arg_after --name "$@")\"}" ;;
+bare-metal-server-network-interface-delete)
+    resolve_bm "$1" >/dev/null ;;
+bare-metal-server-delete)
+    exists_or_404 "$1"
+    IFS='|' read -r _ _ final _ _ < "$FAKE_DIR/res/$1"
+    if [[ "$final" != failed && ! -f "$FAKE_DIR/stopped-$1" ]]; then
+        echo "server must be stopped before it is deleted" >&2; exit 1
+    fi
+    rm -f "$FAKE_DIR/res/$1" ;;
+instance-delete)
+    exists_or_404 "$1"
+    [[ -f "$FAKE_DIR/stopped-$1" ]] || { echo "instance must be stopped before it is deleted" >&2; exit 1; }
+    rm -f "$FAKE_DIR/res/$1" ;;
+vpc-delete)
+    if [[ -f "$FAKE_DIR/tables/$1" ]] && grep -qv '|true$' "$FAKE_DIR/tables/$1"; then
+        echo "vpc still has custom routing tables" >&2; exit 1
+    fi
+    rm -f "$FAKE_DIR/res/$1" ;;
+subnet-delete|public-gateway-delete|security-group-delete|key-delete)
+    rm -f "$FAKE_DIR/res/$1" ;;
+subnet-reserved-ip-delete)
+    if [[ -f "$FAKE_DIR/holds-$2" && -f "$FAKE_DIR/res/$(<"$FAKE_DIR/holds-$2")" ]]; then
+        echo "reserved ip is bound to an interface" >&2; exit 1
+    fi
+    : ;;
+subnet-public-gateway-detach|vpc-address-prefix-delete)
+    : ;;
+volume)
+    exists_or_404 "$1"; echo "{\"id\":\"$1\"}" ;;
+volume-delete)
+    exists_or_404 "$1"
+    if [[ -f "$FAKE_DIR/attach-$1" && -f "$FAKE_DIR/res/$(<"$FAKE_DIR/attach-$1")" ]]; then
+        echo "volume is attached" >&2; exit 1
+    fi
+    rm -f "$FAKE_DIR/res/$1" ;;
+vpc-routing-tables)
+    [[ -f "$FAKE_DIR/tables/$1" ]] || { echo "[]"; exit 0; }
+    jq -Rsc 'split("\n") | map(select(length>0) | split("|") | {id:.[0],name:.[1],is_default:(.[2]=="true")})' "$FAKE_DIR/tables/$1" ;;
+vpc-routing-table-routes)
+    [[ -f "$FAKE_DIR/routes/$2" ]] || { echo "[]"; exit 0; }
+    jq -Rsc 'split("\n") | map(select(length>0) | split("|") | {id:.[0],origin:.[1]})' "$FAKE_DIR/routes/$2" ;;
+vpc-routing-table-route-delete)
+    grep -q "^$3|" "$FAKE_DIR/routes/$2" 2>/dev/null || { echo "route not found" >&2; exit 1; }
+    grep -v "^$3|" "$FAKE_DIR/routes/$2" > "$FAKE_DIR/routes/$2.new"; mv "$FAKE_DIR/routes/$2.new" "$FAKE_DIR/routes/$2" ;;
+vpc-routing-table-delete)
+    [[ -s "$FAKE_DIR/routes/$2" ]] && { echo "routing table still has routes" >&2; exit 1; }
+    grep -q "^$2|" "$FAKE_DIR/tables/$1" 2>/dev/null || { echo "table not found" >&2; exit 1; }
+    grep -v "^$2|" "$FAKE_DIR/tables/$1" > "$FAKE_DIR/tables/$1.new"; mv "$FAKE_DIR/tables/$1.new" "$FAKE_DIR/tables/$1" ;;
+*)
+    echo "fake ibmcloud: UNKNOWN is $cmd" >&2; exit 99 ;;
+esac

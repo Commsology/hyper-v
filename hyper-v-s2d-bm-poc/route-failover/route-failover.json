@@ -1,0 +1,19 @@
+{
+  "vpcId": "<vpc-id>",
+  "region": "eu-de",
+  "apiVersion": "2026-11-01",
+  "trustedProfileId": "<trusted-profile-id>",
+  "routingTables": [
+    "<default-routing-table-id>",
+    "<transit-gateway-ingress-routing-table-id>"
+  ],
+  "nodes": {
+    "NODE-1": "10.10.1.4",
+    "NODE-2": "10.10.2.4",
+    "NODE-3": "10.10.2.10"
+  },
+  "groups": {
+    "Cluster Group": [ "10.10.1.50", "10.10.2.50" ],
+    "ApiService": [ "10.10.1.60", "10.10.2.60" ]
+  }
+}
