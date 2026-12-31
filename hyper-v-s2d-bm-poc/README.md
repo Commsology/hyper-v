@@ -129,6 +129,7 @@ read 27 November 2026; [Networking overview for Bare Metal Servers on VPC](https
 
 - `ibmcloud` CLI with the VPC and transit gateway (`tg`) plugins, logged in
 - `jq`
+- `bash` 5 (tested with 5.2). With the `bash` 3.2 that macOS ships, `provision.sh` writes a password that contains a single quote wrongly, and some tests fail
 - An existing resource group
 - Bare metal server quota in the region (`bx3d-metal-48x256`)
 - An SSH public key file
@@ -165,8 +166,8 @@ At the end it prints the node IPs, the DC IP and the exact
 
 ### 2. Configure and validate
 
-Connect to the VPN, copy `configure-and-test.ps1`, `S2DDriveGate.ps1`, `PlatformSettings.ps1` and `ClusterCredSsp.ps1` to the
-DC, and run the command that `provision.sh` printed:
+Connect to the VPN, copy `configure-and-test.ps1`, `S2DDriveGate.ps1`, `PlatformSettings.ps1`, `ClusterCredSsp.ps1` and the `hardening`
+folder to the DC, and run the command that `provision.sh` printed:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File configure-and-test.ps1 `
@@ -174,9 +175,11 @@ powershell -ExecutionPolicy Bypass -File configure-and-test.ps1 `
     -AdminPassword '<password>' -ClusterIP <ip-per-node-subnet>
 ```
 
-The script runs 11 phases: AD setup, domain join, feature install, cluster
+The script runs 12 phases: AD setup, domain join, feature install, cluster
 creation, S2D enablement, CSV creation, test VM deployment, and HA failover
-validation. It produces a validation report on completion.
+validation. Phase 11 writes a validation report. If phases 1 to 11 passed, phase 12
+applies the Safe tier of `hardening/harden-host.ps1` to both nodes; `-SkipHardening`
+skips it.
 
 ### 3. Teardown
 

@@ -1,6 +1,5 @@
 # Secure a Hyper-V VM with a virtual TPM and BitLocker
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-12-01 -->
 
 Give a clustered Windows VM a virtual TPM, encrypt its C: drive with BitLocker, keep both through live migration and failover, and harden the guest.
 
@@ -16,7 +15,7 @@ Chapter 42 of the series, in the part "Operate the lab". By the end you will hav
 
 ![The cluster has three nodes. Each node holds the guardian hv-lab-guardian in its Shielded VM Local Certificates store, with the encryption and signing certificates and their private keys. The VM poc-s2d-bm-vm-02 starts on node 1 with a virtual TPM, Secure Boot, BitLocker on C: and encrypted state and migration traffic. Arrows show live migrations to node 2, to node 3 and back to node 1, and a node failover from node 3 to node 1 that took 147 seconds. Four notes state what the node failover showed, that the VM is locked to the guardian, that the private keys sit on all three nodes and that the VM is not shielded.](images/42/vm-security-layout.drawio.svg)
 
-The diagram shows where the pieces are. The guardian is a pair of certificates. Each node holds a copy of both, with their private keys. The VM carries a key protector that names the guardian for its virtual TPM, and a node without the guardian's certificates failed to receive a live migration of the VM. BitLocker inside the VM stores its key in the virtual TPM. Live migration and node failover move the VM between the nodes. [Download the editable diagram](images/42/vm-security-layout.drawio.svg). <!-- ev: diagram -->
+The diagram shows where the pieces are. The guardian is a pair of certificates. Each node holds a copy of both, with their private keys. The VM carries a key protector that names the guardian for its virtual TPM, and a node without the guardian's certificates failed to receive a live migration of the VM. BitLocker inside the VM stores its key in the virtual TPM. Live migration and node failover move the VM between the nodes. [Download the editable diagram](images/42/vm-security-layout.drawio.svg). 
 
 ## Before you begin
 
@@ -66,7 +65,7 @@ $cred = Get-Credential -UserName Administrator -Message 'Local Administrator of 
 Invoke-Command -VMName poc-s2d-bm-vm-02 -Credential $cred -ScriptBlock { Get-Tpm | Format-List TpmPresent, TpmReady, TpmEnabled }
 ```
 
-The guest showed `TpmPresent` `True`, `TpmReady` `True` and `TpmEnabled` `True`. <!-- ev: vtpm -->
+The guest showed `TpmPresent` `True`, `TpmReady` `True` and `TpmEnabled` `True`. 
 
 ## Step 2: Encrypt the C: drive with BitLocker
 
@@ -102,7 +101,7 @@ Invoke-Command -VMName poc-s2d-bm-vm-02 -Credential $cred -ScriptBlock {
 
 `Add-BitLockerKeyProtector` prints the numerical recovery password once, as a warning in the console output. Copy it into a store that only the owners of the VM can read, at the moment it is shown. A password that scrolled by is gone from the output. Inside the booted guest, `manage-bde -protectors -get C:` prints it again.
 
-`Get-BitLockerVolume` showed `FullyEncrypted`, `ProtectionStatus` `On`, `XtsAes256`, 100 percent, and the protectors `Tpm` and `RecoveryPassword`. The first poll already showed `FullyEncrypted`. <!-- ev: bitlocker -->
+`Get-BitLockerVolume` showed `FullyEncrypted`, `ProtectionStatus` `On`, `XtsAes256`, 100 percent, and the protectors `Tpm` and `RecoveryPassword`. The first poll already showed `FullyEncrypted`. 
 
 ## Step 3: Copy the guardian certificates to the other nodes and live-migrate
 
@@ -113,7 +112,7 @@ Move-ClusterVirtualMachineRole -Name poc-s2d-bm-vm-02 -Node s2d-bm-n2 -Migration
 Get-WinEvent -LogName Microsoft-Windows-Hyper-V-VMMS-Admin -MaxEvents 5 | Where-Object Id -eq 21026 | Format-List TimeCreated, Message
 ```
 
-The move failed with "Migration failed. Please check the event log for related events." Hyper-V event 21026 in `Microsoft-Windows-Hyper-V-VMMS-Admin` read "Virtual machine migration operation for 'poc-s2d-bm-vm-02' failed at migration destination 'S2D-BM-N2'". The VM stayed Online on node 1. Nodes 2 and 3 did not hold the guardian certificates. <!-- ev: migration-fails -->
+The move failed with "Migration failed. Please check the event log for related events." Hyper-V event 21026 in `Microsoft-Windows-Hyper-V-VMMS-Admin` read "Virtual machine migration operation for 'poc-s2d-bm-vm-02' failed at migration destination 'S2D-BM-N2'". The VM stayed Online on node 1. Nodes 2 and 3 did not hold the guardian certificates. 
 
 Export the two certificates from node 1 with a random password that stays in memory, copy the files to each other node over the admin share, import them there and delete the files. The commands in this step hold the password in a variable and write it to no file.
 
@@ -156,7 +155,7 @@ foreach ($n in 's2d-bm-n2','POC-S2D-BM-N3','poc-s2d-bm-spik') {
 }
 ```
 
-The live migrations took 9 seconds to node 2, 9 seconds to node 3 and 6 seconds back to node 1. <!-- ev: certs-migration -->
+The live migrations took 9 seconds to node 2, 9 seconds to node 3 and 6 seconds back to node 1. 
 
 The private keys of the guardian now sit in the certificate store of all three nodes. Any node can unlock the VM's TPM, and the copies are not in a key vault.
 
@@ -185,7 +184,7 @@ Get-ClusterNode
 Get-VirtualDisk | Format-Table FriendlyName, HealthStatus
 ```
 
-The guest showed `TpmPresent` `True`, `TpmReady` `True`, Secure Boot `True`, and C: `FullyEncrypted` with protection `On` and the protectors `Tpm` and `RecoveryPassword`. The VM started with no BitLocker recovery prompt. `Start-ClusterNode` returned node 3 to `Up`, and the four volumes were `Healthy`. <!-- ev: failover -->
+The guest showed `TpmPresent` `True`, `TpmReady` `True`, Secure Boot `True`, and C: `FullyEncrypted` with protection `On` and the protectors `Tpm` and `RecoveryPassword`. The VM started with no BitLocker recovery prompt. `Start-ClusterNode` returned node 3 to `Up`, and the four volumes were `Healthy`. 
 
 ## Step 5: Encrypt the VM state and the live migration traffic
 
@@ -201,7 +200,7 @@ foreach ($n in 's2d-bm-n2','POC-S2D-BM-N3','poc-s2d-bm-spik') {
 }
 ```
 
-`Get-VMSecurity` showed `TpmEnabled` `True`, `EncryptStateAndVmMigrationTraffic` `True` and `Shielded` `False`. A fully shielded VM needs a Host Guardian Service, and the lab used local guardians only. The live migrations after the change took 9 seconds to node 2, 7 seconds to node 3 and 4 seconds back to node 1. <!-- ev: encrypt-state -->
+`Get-VMSecurity` showed `TpmEnabled` `True`, `EncryptStateAndVmMigrationTraffic` `True` and `Shielded` `False`. A fully shielded VM needs a Host Guardian Service, and the lab used local guardians only. The live migrations after the change took 9 seconds to node 2, 7 seconds to node 3 and 4 seconds back to node 1. 
 
 ## Step 6: Harden the guest and check it after the moves
 
@@ -234,9 +233,9 @@ The guest read as follows before and after:
 
 Caption: Guest settings before and after step 6.
 
-The Print Spooler service does not exist in this guest, so nothing was disabled. Then live-migrate the VM across all three nodes, as in step 5, and read the same settings again. <!-- ev: hardening -->
+The Print Spooler service does not exist in this guest, so nothing was disabled. Then live-migrate the VM across all three nodes, as in step 5, and read the same settings again. 
 
-After the live migrations across all three nodes, every setting was unchanged: SMB signing required `True`, firewall on, Defender real-time protection on, TLS 1.0 server `Enabled` 0, BitLocker protection `On`, TPM ready `True` and Secure Boot `True`. <!-- ev: hardening-after-move -->
+After the live migrations across all three nodes, every setting was unchanged: SMB signing required `True`, firewall on, Defender real-time protection on, TLS 1.0 server `Enabled` 0, BitLocker protection `On`, TPM ready `True` and Secure Boot `True`. 
 
 ## What to expect
 

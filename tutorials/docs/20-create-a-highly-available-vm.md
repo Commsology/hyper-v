@@ -1,6 +1,5 @@
 # Create a highly available VM on a Hyper-V cluster
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-11-26 -->
 
 Create a Generation 2 VM on the Hyper-V cluster's shared volume, boot it from the Windows Server 2025 ISO and register it as a cluster role that can fail over.
 
@@ -16,7 +15,6 @@ The VM is not connected to the VPC network: chapter 16 prepares the network, cha
 ![The VM poc-s2d-bm-vm-01 runs on node 1 as a cluster role; its 60 GB virtual hard disk and the ISO in its DVD drive are files on the cluster shared volume S2D-CSV, which both nodes mount.](images/20/ha-vm.drawio.svg)
 
 The diagram shows the VM after this chapter. Callout 1 is the cluster with both nodes Up (step 1). Callout 2 is the download of the ISO to the shared volume (step 2). Callout 3 is the virtual hard disk file on the shared volume (step 3). Callout 4 is the Generation 2 VM with an adapter that is not connected to a switch (step 4). Callout 5 is the DVD drive with the ISO, first in the boot order (step 5). Callout 6 is the cluster role, owned by node 1 (step 6). Callout 7 is the start of the role and the Setup screen (steps 7 to 9). [Download the editable diagram](images/20/ha-vm.drawio.svg).
-<!-- ev: diagram -->
 
 ## Before you begin
 
@@ -54,7 +52,6 @@ Name                            State OwnerNode
 ----                            ----- ---------
 Cluster Virtual Disk (S2D-CSV) Online poc-s2d-bm-spik
 ```
-<!-- ev: cluster-healthy -->
 
 Both nodes were `Up`, and `S2D-CSV` was `Online`.
 
@@ -73,7 +70,6 @@ Name                Length
 ----                ------
 WS2025-eval.iso 8152356864
 ```
-<!-- ev: iso-download -->
 
 The file `WS2025-eval.iso` was 8,152,356,864 bytes.
 
@@ -92,8 +88,6 @@ VhdType   : Dynamic
 Size      : 64424509440
 FileSize  : 4194304
 ```
-<!-- ev: vhd-create -->
-<!-- ev: cluster-role-needs-shared-disk -->
 
 The disk was 60 GB (`Size` 64,424,509,440 bytes) and used 4 MB on the volume (`FileSize`).
 
@@ -116,7 +110,6 @@ Name            SwitchName Connected
 ----            ---------- ---------
 Network Adapter                False
 ```
-<!-- ev: vm-create -->
 
 The VM was `Off`, Generation 2. Its network adapter had no switch and `Connected` was `False`.
 
@@ -135,8 +128,6 @@ DVD Drive on SCSI controller number 0 at location 1
 Hard Drive on SCSI controller number 0 at location 0
 Network Adapter
 ```
-<!-- ev: vm-dvd -->
-<!-- ev: gen2-no-dvd -->
 
 The boot order listed the DVD drive, then the hard drive, then the network adapter.
 
@@ -153,8 +144,6 @@ Name             OwnerNode         State
 ----             ---------         -----
 poc-s2d-bm-vm-01 poc-s2d-bm-spik Offline
 ```
-<!-- ev: cluster-role -->
-<!-- ev: cluster-role-def -->
 
 The role `poc-s2d-bm-vm-01` was owned by node 1 and `Offline`.
 
@@ -177,7 +166,6 @@ Name               State Uptime           Status
 ----               ----- ------           ------
 poc-s2d-bm-vm-01 Running 00:00:20.1630000 Operating normally
 ```
-<!-- ev: vm-start -->
 
 The role was `Online` and the VM was `Running`. At this point the VM's screen showed the UEFI boot summary with "The boot loader failed" for the DVD, because the Windows boot loader waits for a key press that nobody sent. Step 8 sends it.
 
@@ -203,8 +191,6 @@ while ((Get-Date) -lt $stop) {
     Start-Sleep -Milliseconds 150
 }
 ```
-<!-- ev: boot-key -->
-<!-- ev: presskey -->
 
 The commands printed nothing. The VM stayed `Running` and its cluster role stayed on node 1. `Stop-VM -TurnOff` keeps the VM registered on the node, which is why this step stops the VM and not the role. Stopping the role makes Hyper-V forget the VM on that node until the role starts again.
 
@@ -236,7 +222,6 @@ Name             OwnerNode        State
 ----             ---------        -----
 poc-s2d-bm-vm-01 poc-s2d-bm-spik Online
 ```
-<!-- ev: setup-screen -->
 
 The saved picture showed the Windows Server Setup window with "Select language settings".
 

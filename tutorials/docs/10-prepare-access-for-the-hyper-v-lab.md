@@ -1,6 +1,5 @@
 # Prepare access for the Hyper-V lab on IBM Cloud VPC
 
-<!-- evidence: executed -->
 
 Prepare your IBM Cloud CLI, a resource group, an SSH key and a VPN route so you can reach the private Windows servers that the Hyper-V lab creates in eu-de.
 
@@ -18,7 +17,6 @@ This chapter does not create the transit gateway or the VPN server. It checks th
 ![Your workstation reaches the VPC through the client-to-site VPN server and the transit gateway tgw-de. Below it are the CLI home folder, the resource group, the SSH key pair and the VPC key that this chapter prepares.](images/10/access-path.drawio.svg)
 
 The diagram shows the access path and what this chapter prepares. Callout 1 is the CLI home folder with the two plug-ins and the login to `eu-de` (steps 1 and 2). Callout 2 is the resource group `poc-s2d-bm-rg` (step 3). Callout 3 is the SSH key pair and the VPC key `poc-s2d-bm-spike-key` (steps 4 and 5). Callout 4 is the transit gateway `tgw-de` (step 6). Callout 5 is the route `10.0.0.0/8` of the VPN server (step 7). Callout 6 is the VPC that chapter 11 creates, in the range `10.10.0.0/16` (step 8). The connection between the gateway and the VPC is made in chapter 11. [Download the editable diagram](images/10/access-path.drawio.svg).
-<!-- ev: diagram -->
 
 ## Before you begin
 
@@ -53,7 +51,6 @@ Plugin Name                                     Version   Status   Private endpo
 tg-cli[tg]                                      0.8.29             true
 vpc-infrastructure[infrastructure-service/is]   17.4.0             true
 ```
-<!-- ev: plugins -->
 
 The output lists `vpc-infrastructure` and `tg-cli`. Your version numbers can differ.
 
@@ -75,7 +72,6 @@ User:             <redacted>
 Account:          <redacted> (<redacted>) <-> <redacted>
 Resource group:   No resource group targeted, use 'ibmcloud target -g RESOURCE_GROUP'
 ```
-<!-- ev: login -->
 
 The output shows the region `eu-de` and no resource group. A new CLI home folder has no plug-ins, so install them in this folder (step 1) before you run `ibmcloud is` commands.
 
@@ -92,7 +88,6 @@ echo "$RG"
 ```text
 <resource-group-id>
 ```
-<!-- ev: resource-group -->
 
 The command prints the ID of the new group. The run created the group and then targeted it with `ibmcloud target -g poc-s2d-bm-rg`. Later chapters pass `--resource-group-name poc-s2d-bm-rg` to every create command.
 
@@ -117,7 +112,6 @@ ibmcloud is key-create poc-s2d-bm-spike-key @"$HOME/.ssh/hyperv-lab.pub" \
 ibmcloud is keys
 ```
 
-<!-- ev: key -->
 
 Look at the `Name` and `Type` columns of the `ibmcloud is keys` listing. The row for `poc-s2d-bm-spike-key` shows the type of your key. IBM's CLI help for `bare-metal-server-create` says that SSH keys can be either RSA or Ed25519. The key name is the one the lab used. Any name works if you use it in chapter 12.
 
@@ -141,7 +135,6 @@ Location                         eu-de
 Created                          2025-08-27T15:15:40.531+01:00
 Resource group ID                <redacted>
 ```
-<!-- ev: tg-gateways -->
 
 The output shows the gateway `tgw-de` with `Location eu-de`. The console shows the gateway under **Interconnectivity** > **Transit Gateway**. Open `tgw-de`, filter the connections for `poc-s2d`, and look at the `Name` and `Status` columns. The lab's list shows one row, the VPC connection that chapter 11 step 6 creates, with the status `Attached`.
 
@@ -164,7 +157,6 @@ Look at the `DESTINATION` column. The lab's VPN server had the route that follow
 ```text
 all-10-networks	10.0.0.0/8	translate
 ```
-<!-- ev: vpn-routes -->
 
 The lab's route `10.0.0.0/8` covers `10.10.0.0/16` and has the action `translate`. In the console, the same route is on the **VPN server routes** tab of the server. Look at the `Destination CIDR` and `Action` columns of the row `all-10-networks`.
 
@@ -183,7 +175,6 @@ done | grep -E " 10\.10\." || echo "no 10.10.x prefixes in eu-de VPCs"
 ```text
 no 10.10.x prefixes in eu-de VPCs
 ```
-<!-- ev: overlap -->
 
 The output shows that no `10.10.` prefix exists. If the command prints a prefix, another VPC already uses part of the range, and the lab's address plan in chapter 11 needs a different range.
 

@@ -1,6 +1,5 @@
 # Join the nodes and create a Windows failover cluster
 
-<!-- evidence: blocked reason="step 8 now gives the witness share least-privilege access, which has not run; the rebuild runs it" -->
 
 Join both nodes to the domain, install Hyper-V and failover clustering, and create a two-subnet cluster with a least-privilege file share witness.
 
@@ -69,7 +68,6 @@ InterfaceAlias ServerAddresses
 -------------- ---------------
 Ethernet       {10.10.1.6}
 ```
-<!-- ev: dns-nodes -->
 
 The output shows the address `10.10.1.6` on the `Ethernet` adapter. Both nodes showed the same address.
 
@@ -96,7 +94,6 @@ Define `$domPass = '<password>'` before the loop. After a few minutes, check the
 ```text
 poc-s2d-bm.local
 ```
-<!-- ev: joined -->
 
 The output shows `poc-s2d-bm.local`. In the run, WinRM on node 1 answered again 42 seconds after the first check. From now on use `$DomainCred` for the nodes.
 
@@ -117,7 +114,6 @@ foreach ($ip in $Node1IP, $Node2IP) {
 ```text
 WARNING: You must restart this server to finish the installation process.
 ```
-<!-- ev: features -->
 
 The output shows the restart warning for each node, and the `RestartNeeded` value is `Yes`. Restart both nodes, wait until WinRM answers, then check a node in an SSH session on the node:
 
@@ -134,7 +130,6 @@ Data-Center-Bridging          Installed
 Failover-Clustering           Installed
 RSAT-Clustering-PowerShell    Installed
 ```
-<!-- ev: features-check -->
 
 The output shows all five roles as `Installed`.
 
@@ -149,7 +144,6 @@ as the target. To run the cmdlet remotely, try using the Credential Security Ser
 (CredSSP). All additional errors or warnings from this cmdlet might be caused by running it
 remotely.
 ```
-<!-- ev: credssp-warning -->
 
 In the run, a cluster command sent to node 1 failed with `Access is denied` after node 1 restarted, because node 2 then owned the cluster's core group. CredSSP fixed it. Enable it on the domain controller as a client and on each node as a server. Group Policy on a domain controller overrides `Enable-WSManCredSSP`, so the policy keys are set directly.
 
@@ -178,7 +172,6 @@ Get-WSManCredSSP
 The machine is not configured to allow delegating fresh credentials.
 This computer is configured to receive credentials from a remote client computer.
 ```
-<!-- ev: credssp-check -->
 
 The output shows that the node receives credentials from a remote client. The first line is about the node as a client, which it does not need to be. From now on, run cluster commands against a node with `Invoke-Command -ComputerName $Node1IP -Credential $DomainCred -Authentication Credssp`.
 
@@ -191,7 +184,6 @@ Test-Cluster : Access is denied.
     + CategoryInfo          : PermissionDenied: (:) [Test-Cluster], ClusterCmdletException
     + FullyQualifiedErrorId : UnauthorizedAccess,Microsoft.FailoverClusters.PowerShell.TestClusterCommand
 ```
-<!-- ev: test-cluster-denied -->
 
 A scheduled task that was registered with the administrator's password ran the same command without the error. The lab's task was named `S2DConfigure`. The domain controller reported this definition:
 
@@ -203,7 +195,6 @@ UserId    : Administrator
 LogonType : Password
 RunLevel  : Highest
 ```
-<!-- ev: task -->
 
 The output shows the program, the account `Administrator`, `LogonType Password` and `RunLevel Highest`. Put steps 6 to 9 into a script file such as `C:\poc\run-task.ps1`, register a task with these properties, and start it. Read the script's log file for the output. The exact command that registered the lab's task was not saved.
 
@@ -225,7 +216,6 @@ POC-S2D-BM-SPIK.poc-s2d-bm.local
 S2D-BM-N2.poc-s2d-bm.local
 C:\Users\administrator\AppData\Local\Temp\Validation Report 2026.11.26 At 03.42.04.htm
 ```
-<!-- ev: validate -->
 
 The output shows the two full node names and the path of the HTML validation report. Open the report and read each result. Microsoft says to run validation before you create a cluster, and that it only supports cluster solutions whose configuration passes all validation tests.
 
@@ -243,7 +233,6 @@ Name
 ----
 S2D-BM-CLUSTER
 ```
-<!-- ev: new-cluster -->
 
 The output shows the cluster name `S2D-BM-CLUSTER`. Check the nodes and the cluster networks on a node, in an SSH session on the node:
 
@@ -272,7 +261,6 @@ Cluster Name                             Online Network Name                  Cl
 File Share Witness                       Online File Share Witness            Cluster Group
 (more rows omitted)
 ```
-<!-- ev: cluster-check -->
 
 The output shows both nodes `Up` and one cluster network for each subnet. The resource list includes the File Share Witness from step 8, so it was taken after that step; the other rows of the list are omitted here. The cluster has two IP address resources. The one for the subnet of the node that owns the cluster name is `Online` and the other is `Offline`. The cluster name answers on the online address.
 
@@ -301,7 +289,6 @@ foreach ($id in $accounts) {
 }
 Set-Acl -Path $witnessPath -AclObject $acl
 ```
-<!-- ev: witness-acl -->
 
 Check the result on the witness host. `Get-SmbShareAccess -Name 'S2D-BM-CLUSTER$'` lists the two accounts and no other, and `(Get-Acl 'C:\ClusterWitness\S2D-BM-CLUSTER').Access` lists the same two with `FullControl` and no `Everyone` row.
 
@@ -324,7 +311,6 @@ Cluster        : S2D-BM-CLUSTER
 QuorumResource : File Share Witness
 QuorumType     : Majority
 ```
-<!-- ev: quorum -->
 
 The output shows `QuorumResource File Share Witness`. The lab ran this quorum command against a share that also granted `Everyone` Full Control; the share in this step does not, and the cluster's access to it is what the check on the witness host confirms.
 
@@ -340,7 +326,6 @@ When nodes are in different subnets, the cluster puts each subnet's node in its 
 INFO  Since cluster has multiple (2) sites, checking if all nodes have Storage Replica features installed
 ERROR Feature 'Storage-Replica' is not installed on node 'poc-s2d-bm-spik'. Run cluster validation, including the Storage Spaces Direct tests, to verify the configuration. Error 0x80070490 (HRESULT)
 ```
-<!-- ev: sites-error -->
 
 Run `Get-ClusterFaultDomain` on a node first and look for rows with the type `Site`. Then stop the cluster from assigning sites, move each node out of its site and delete the sites.
 
@@ -363,7 +348,6 @@ Name            Type ParentName ChildrenNames Location
 poc-s2d-bm-spik Node
 s2d-bm-n2       Node
 ```
-<!-- ev: sites-removed -->
 
 The output shows `AutoAssignNodeSite : 0` and two fault domains of type `Node` with no parent. No row has the type `Site`, so S2D builds a normal two-node pool.
 
@@ -376,7 +360,7 @@ The output shows `AutoAssignNodeSite : 0` and two fault domains of type `Node` w
 
 ## Next steps
 
-The cluster and the witness share create no new IBM Cloud resources. Removing the lab is covered by the teardown chapter of the series, which is not yet published.
+The cluster and the witness share create no new IBM Cloud resources. To remove the lab, follow [chapter 90](90-remove-the-hyper-v-lab-and-stop-the-bills.md).
 
 Next: [Enable Storage Spaces Direct on IBM Cloud bare metal](15-enable-storage-spaces-direct-on-bare-metal.md).
 

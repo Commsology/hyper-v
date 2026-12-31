@@ -1,6 +1,5 @@
 # Validate the Hyper-V failover cluster with Test-Cluster
 
-<!-- evidence: executed -->
 
 Run the complete cluster validation on the three-node cluster, read the result and learn the cause of its seven warnings.
 
@@ -23,7 +22,6 @@ Grey labels were set up in earlier chapters. Bold labels are created in this cha
 1. `Test-Cluster` with every category, started on one node (Step 1).
 2. The report `full-validation`, saved on the node (Step 1).
 3. The result: seven warnings, no failed test (Step 2).
-<!-- ev: diagram -->
 
 ## Before you begin
 
@@ -49,7 +47,6 @@ The report's `Overall Result` reads:
 ```text
 Testing has completed successfully. The configuration appears to be suitable for clustering. However, you should review the report because it may contain warnings which you should address to attain the highest availability.
 ```
-<!-- ev: test-cluster -->
 
 The report has no `HadUnselectedTests` text, because the run left out no category. No test failed. Seven tests reported `Warning`, ten reported `Not Applicable`, and the others reported `Success`. The results by category were:
 
@@ -85,7 +82,7 @@ Microsoft defines a warning as an aspect that "can still function" but may not m
 
 Caption: Validation warnings and their causes.
 
-The warnings about the single interface and the DHCP addresses follow from the single 100 Gbps interface of the profile (`HV-NET-REQD-001`). The report states no action for them. <!-- ev: test-cluster-warnings -->
+The warnings about the single interface and the DHCP addresses follow from the single 100 Gbps interface of the profile (`HV-NET-REQD-001`). The report states no action for them. 
 
 ## If it fails
 

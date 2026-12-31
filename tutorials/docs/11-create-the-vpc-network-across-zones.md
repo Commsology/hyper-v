@@ -1,6 +1,5 @@
 # Create the VPC network for Hyper-V across zones
 
-<!-- evidence: executed -->
 
 Create a VPC with a subnet in each of the three eu-de zones, a security group, public gateways, reserved cluster IPs and a transit gateway connection.
 
@@ -17,12 +16,10 @@ By the end of this chapter you will have:
 This chapter does not order servers. Chapter 12 does.
 
 The [Terraform configuration](https://github.com/commsology/hyper-v/tree/main/hyper-v-s2d-bm-poc/terraform) builds the same VPC, security groups, subnets and cluster IPs from variables, locally or in IBM Cloud Schematics.
-<!-- ev: terraform -->
 
 ![The VPC poc-s2d-bm-vpc holds one address prefix, one subnet and one public gateway in each of eu-de-1, eu-de-2 and eu-de-3, a reserved cluster IP in eu-de-2 and eu-de-3, one security group, and a connection to tgw-de.](images/11/vpc-network.drawio.svg)
 
 The diagram shows the VPC that this chapter creates. Callout 1 is the VPC with manual address prefix management (step 1). Callout 2 is the address prefix in each zone (step 2). Callout 3 is the public gateway of each zone (step 3). Callout 4 is the subnet of each zone, `10.10.0.0/24`, `10.10.1.0/24` and `10.10.2.0/24` (step 4). Callout 5 is the security group `poc-s2d-bm-sg` (step 5). Callout 6 is the connection to the transit gateway `tgw-de` (step 6). Callout 7 is the reserved cluster addresses `10.10.1.50` and `10.10.2.50` (step 7). The dashed boxes are the servers that chapters 12 and 13 create. [Download the editable diagram](images/11/vpc-network.drawio.svg).
-<!-- ev: diagram -->
 
 ## Before you begin
 
@@ -85,7 +82,6 @@ Default security group                         ID                               
 Default routing table                          ID                                          Name
                                                <routing-table-id>                          <generated-name>
 ```
-<!-- ev: vpc -->
 
 The output shows `Status available`. IBM generates the names of the three default resources. The listing continues with the service endpoint addresses and the DNS settings, which this series does not change.
 
@@ -107,7 +103,6 @@ ID                Name                  CIDR block     Zone      Has subnets   I
 <prefix-id>       poc-s2d-bm-prefix-2   10.10.1.0/24   eu-de-2   true          false        2026-11-26T07:27:46+00:00
 <prefix-id>       poc-s2d-bm-prefix-3   10.10.2.0/24   eu-de-3   true          false        2026-11-26T08:21:54+00:00
 ```
-<!-- ev: prefixes -->
 
 The output lists three prefixes, one per zone, and `Is default` is `false` for each. The `Has subnets` column shows `true` after step 4. The VPC page in the console lists the same prefixes under **Address prefixes**, with the zone of each. Look at the `IP range` and `Location` columns. The two extra ranges, `10.10.11.0/24` and `10.10.12.0/24`, are the provider network prefixes of chapter 26.
 
@@ -133,7 +128,6 @@ ID             Name               Status      Floating IP     VPC              Z
 <pgw-id>       poc-s2d-bm-pgw-2   available   <floating-ip>   poc-s2d-bm-vpc   eu-de-2   poc-s2d-bm-rg
 <pgw-id>       poc-s2d-bm-pgw-3   available   <floating-ip>   poc-s2d-bm-vpc   eu-de-3   poc-s2d-bm-rg
 ```
-<!-- ev: pgw -->
 
 The output lists three gateways with `Status available`. Each gateway holds one floating IP address that IBM assigns.
 
@@ -155,7 +149,6 @@ ID          Name                  Status      Subnet CIDR    Addresses   ACL    
 <subnet-id> poc-s2d-bm-subnet-2   available   10.10.1.0/24   248/256     <generated-name>  poc-s2d-bm-pgw-2   poc-s2d-bm-vpc   eu-de-2   poc-s2d-bm-rg
 <subnet-id> poc-s2d-bm-subnet-3   available   10.10.2.0/24   249/256     <generated-name>  poc-s2d-bm-pgw-3   poc-s2d-bm-vpc   eu-de-3   poc-s2d-bm-rg
 ```
-<!-- ev: subnets -->
 
 The output lists three subnets with `Status available`. The empty `eu-de-1` subnet shows `251/256` addresses. The other two subnets show smaller counts in this listing, because it was taken after the servers existed and each server holds an address. The **Subnets** page of the console lists them too. Look at the `Location` and `IP range` columns, one row per zone.
 
@@ -178,7 +171,6 @@ ID          Direction   IP version   Remote       Protocol       Local       Nam
 <rule-id>   inbound     ipv4         10.0.0.0/8   icmp_tcp_udp   0.0.0.0/0   <generated-name>
 <rule-id>   outbound    ipv4         0.0.0.0/0    icmp_tcp_udp   0.0.0.0/0   <generated-name>
 ```
-<!-- ev: sg -->
 
 The output lists two rules with protocol `icmp_tcp_udp`. One rule for the whole `10.0.0.0/8` range covers VPN clients, whose source address varies. The lab used it instead of per-port rules. In the console, open **Security groups**, then `poc-s2d-bm-sg`, then the **Rules** tab. Look at the `Source` column of the inbound rule and the `Destination` column of the outbound rule.
 
@@ -198,7 +190,6 @@ ibmcloud tg connections $TGW_ID --output json | jq -r '.[] | select(.name=="poc-
 ```text
 poc-s2d-bm-vpc	vpc	attached
 ```
-<!-- ev: tgw -->
 
 The output shows the connection `poc-s2d-bm-vpc` with the status `attached`. Your VPN clients now reach `10.10.0.0/16` through the transit gateway.
 
@@ -223,7 +214,6 @@ ID          Name                              Address       Auto delete   Owner 
 <id>        s2d-cluster-ip-2                  10.10.2.50    false         user       -               -
 <id>        ibm-broadcast-address             10.10.2.255   false         provider   -               -
 ```
-<!-- ev: reserved-ips -->
 
 The output lists `s2d-cluster-ip-2` at `10.10.2.50` with `Owner user` and no target. The row at `10.10.2.4` is node 2, which exists after chapter 12.
 
@@ -234,7 +224,7 @@ The output lists `s2d-cluster-ip-2` at `10.10.2.50` with `Owner user` and no tar
 
 ## Next steps
 
-The teardown chapter of the series removes this network. It is not yet published.
+[Chapter 90](90-remove-the-hyper-v-lab-and-stop-the-bills.md) removes this network.
 
 Next: [Order bare metal nodes with the Windows Datacenter image](12-order-bare-metal-nodes-with-windows-datacenter.md).
 

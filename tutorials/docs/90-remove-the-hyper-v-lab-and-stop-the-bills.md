@@ -1,6 +1,5 @@
 # Remove the Hyper-V lab and stop the bare metal bills
 
-<!-- evidence: blocked reason="the delete steps run only when the lab is torn down; the lab is kept until the run chapters are tested" -->
 
 Delete every resource of the Hyper-V lab in dependency order, from the servers to the resource group, then check that nothing in the lab is left to bill.
 
@@ -19,7 +18,6 @@ Deleting a bare metal server permanently removes its data. The VMs, the cluster,
 ![Seven resource types in the order that the chapter deletes them: cluster IP reservations, servers, the transit gateway connection, subnets, public gateways and prefixes, security group and VPC, then the SSH key and resource group.](images/90/teardown-order.drawio.svg)
 
 The diagram shows the deletion order from left to right; the numbers are the steps of this chapter. Step 2 deletes the cluster IP reservations. Step 3 stops and deletes the servers, which stops the server billing. Step 4 deletes the transit gateway connection. Step 5 deletes the subnets. Step 6 deletes the public gateways and the address prefixes. Step 7 deletes the security group and the VPC. Step 8 deletes the SSH key and the resource group. The transit gateway `tgw-de` and the VPN server stay. [Download the editable diagram](images/90/teardown-order.drawio.svg).
-<!-- ev: diagram -->
 
 ## Before you begin
 
@@ -86,9 +84,30 @@ The diagram shows the deletion order from left to right; the numbers are the ste
 
 Nothing deleted. Run again with --yes to delete these resources.
 ```
-<!-- ev: script-plan -->
 
 The plan in the listing is shortened: `...` marks lines left out. The full plan for this ledger lists 56 resources in two regions: 47 deletes, 9 VLAN interface rows that are only marked deleted with their server, and two lines for the custom routes of the default routing tables. It ends with `Nothing deleted`. Compare it with the listing in step 1. To delete, run the same command with `--yes`. The script writes a line to the ledger for each resource it deletes, so a second run after a failure deletes only what is left. The script does not delete the resource group: step 8 does that, and step 9 checks the result.
+
+## What the run of 9 December 2026 showed
+
+The lab was deleted with this chapter's order, with scripts that called the VPC API for the same steps. The run needed these changes to the steps that follow.
+
+- **Stop each server first.** A bare metal server and a VSI both refused a delete until they were stopped. A VSI stops with `ibmcloud is instance-stop`; the API call `POST /instances/{id}/actions` with `{"type":"stop","force":false}` is the same. A forced stop is refused until a normal stop was requested.
+- **A fourth bare metal server was left over.** The lab held `poc-s2d-bm-replica`, a server that step 1's inventory of 26 November did not list. Run step 1 again before you delete.
+- **The services come before the resource group.** The Logs, Monitoring, App Configuration and Security and Compliance Center instances and the flow log collector sit in the group. Deleting an instance moves it to a reclamation, and the group delete is refused while a reclamation exists for it; run `ibmcloud resource reclamations` and delete each one that belongs to the group with `reclamation-delete`.
+- **Delete the reserved IPs of the guest VMs too.** Subnets held 17 user-owned reservations, not only the two cluster addresses. Step 2 lists them with `owner=="user"`; delete every one that shows no target.
+- **The routing table `poc-s2d-bm-tgw-ingress` is deleted before the subnets.**
+- **Veeam objects were removed first,** so that Veeam Backup & Replication held no job, replica or proxy that referred to a deleted server. No restore point, repository or backup was deleted.
+
+## Keep the audit events when you delete the instance
+
+The audit events of the account were written to a bucket in `hyperv-audit-cos`, the instance that the resource group holds, so the group could not be deleted without losing them. The run moved them first. The new instance is in the Default resource group and is not part of the lab.
+
+1. Create an Object Storage instance `audit-events-cos` in the Default group, with a bucket in `eu-de` with the same settings as the old one (smart tier, no retention, no versioning, no lifecycle rule).
+2. Authorize the Activity Tracker service to write to the new instance: `ibmcloud iam authorization-policy-create atracker cloud-object-storage "Object Writer" --target-service-instance-id <guid>`.
+3. Create the target `audit-events-cos-target` for the new bucket, then change the route to use it and rename the route to `audit-route`.
+4. Wait until an object appears in the new bucket. New events arrived within two minutes.
+5. Copy every object from the old bucket to the new one with the S3 copy call, and check that the new bucket lists every key of the old one. The run copied 24,099 objects with no failure.
+6. Only then delete the old target, the old authorization policy, the old buckets (including the flow log bucket) and the old instance, and delete its reclamation.
 
 ## Step 1: List what the lab holds
 
@@ -115,7 +134,6 @@ security-groups	<generated-name>
 vpcs	poc-s2d-bm-vpc
 keys	poc-s2d-bm-spike-key
 ```
-<!-- ev: inventory -->
 
 The lab had two bare metal servers, one VSI, three subnets, three public gateways, two security groups, one VPC and one key. The security group whose name is made of random words (`<generated-name>` in the output) is the VPC's default group. The VPC deletes it in step 7. The address prefixes, the reserved IPs and the transit gateway connection belong to the VPC, its subnets and the gateway, so they do not appear in this listing. Steps 2, 4 and 6 delete them by name.
 
@@ -150,15 +168,13 @@ for s in poc-s2d-bm-subnet-2 poc-s2d-bm-subnet-3; do
   ibmcloud is subnet-reserved-ips $s --output json | jq -r '.[] | select(.owner=="user") | [.name, .address] | @tsv'
 done
 ```
-<!-- ev: reserved-ips -->
 
 Check the listing. The rows for `10.10.1.50` and `10.10.2.50` must be gone. The rows left are server addresses, such as `10.10.1.4`, `10.10.1.6` and `10.10.2.4`, which the next step removes with the servers.
 
 ## Step 3: Stop and delete the domain controller and both nodes
 
 IBM's bare metal page says that a server must be powered off before it is deleted, and IBM's VPC deletion page says the same for instances.
-<!-- ev: stop-before-delete -->
-<!-- ev: vpc-delete-order -->
+
 Stop the domain controller VSI and the two bare metal servers. The bare metal servers get a hard stop, which cuts the power at once, because their data is deleted next. The first loop waits until all three report `stopped`. Then delete them. This is the step that stops the server billing. The second loop asks for each server every 30 seconds and ends when none of them is found.
 
 ```sh
@@ -179,10 +195,9 @@ while ibmcloud is instance s2d-bm-dc >/dev/null 2>&1 \
 done
 echo "all three servers are gone"
 ```
-<!-- ev: servers -->
 
 Check that the loop ends with the line `all three servers are gone`. If you deleted more servers from the table, add their names to both loops. IBM's page says that the delete "permanently removes a server and its connected vNIC, boot volume, and data from your account."
-<!-- ev: dc-boot-volume -->
+
 The domain controller's boot volume was in the resource group and was set to be deleted with the instance; step 8's resource group delete is refused if it is still there. The subnets cannot be deleted before this line appears.
 
 ## Step 4: Delete the transit gateway connection
@@ -198,7 +213,6 @@ while [ -n "$(ibmcloud tg connections $TGW_ID --output json | jq -r '.[] | selec
 done
 echo "connection removed"
 ```
-<!-- ev: tgw -->
 
 Check that the loop ends with `connection removed`. After that, no VPC with the range `10.10.0.0/16` is attached to the gateway, so a VPN client has no route to it.
 
@@ -217,7 +231,6 @@ while [ "$(ibmcloud is subnets --resource-group-name poc-s2d-bm-rg --output json
 done
 ibmcloud is subnets --resource-group-name poc-s2d-bm-rg --output json | jq -r '.[].name'
 ```
-<!-- ev: subnets -->
 
 Check that the last command prints nothing, which means no subnet is left. The loop gives up after 10 minutes. If a subnet name is printed, its delete was refused because the subnet still holds an address: list its reserved IPs as in step 2, delete what is left, and run this step again.
 
@@ -234,7 +247,6 @@ until [ "$(ibmcloud is public-gateways --resource-group-name poc-s2d-bm-rg --out
 done
 echo "gateways and prefixes deleted"
 ```
-<!-- ev: pgw-prefixes -->
 
 IBM's VPC deletion page says that most deletes finish after the command returns, so the loop waits until both lists are empty. Check that it ends with `gateways and prefixes deleted`.
 
@@ -250,21 +262,18 @@ while [ "$(ibmcloud is vpcs --resource-group-name poc-s2d-bm-rg --output json | 
 done
 echo "VPC deleted"
 ```
-<!-- ev: vpc -->
 
 Check that the loop ends with `VPC deleted`. The resource group cannot be deleted in step 8 while the VPC is still listed. If the VPC delete is refused, one of the resources from steps 2 to 6 is still in it. Run step 9 to find which one.
 
 ## Step 8: Delete the SSH key and the resource group
 
 The key from chapter 10 is not used by anything else in the lab. Delete it, then delete the resource group. IBM's resource group page says that a resource group can be deleted only if it does not contain any resources and is not the account's default group.
-<!-- ev: rg-delete -->
 
 ```sh
 ibmcloud is key-delete poc-s2d-bm-spike-key -f
 ibmcloud resource group-delete poc-s2d-bm-rg -f
 ibmcloud resource groups --output json | jq -r '.[] | select(.name=="poc-s2d-bm-rg") | .name'
 ```
-<!-- ev: key-rg -->
 
 Check that the last command prints nothing. It prints nothing when no group named `poc-s2d-bm-rg` exists. The private key file `~/.ssh/hyperv-lab` is still on your workstation. Delete it if you have no other use for it.
 
@@ -279,7 +288,6 @@ done
 ibmcloud tg connections $TGW_ID --output json | jq -r '.[] | select(.name | test("^poc-s2d-bm")) | .name'
 ibmcloud resource groups --output json | jq -r '.[] | select(.name=="poc-s2d-bm-rg") | .name'
 ```
-<!-- ev: final-check -->
 
 Check that the commands print nothing. When they print nothing, no server, network resource, connection or resource group with a lab name is left. A line of output names a resource to delete.
 
@@ -293,9 +301,9 @@ Check that the commands print nothing. When they print nothing, no server, netwo
 
 ## Next steps
 
-The VPN server keeps its route for `10.10.0.0/16`. Chapter 10 checked that route but did not create it. Leave it in place to rebuild the lab, or remove it from the VPN server if nothing else uses the range.
+The VPN server keeps its route for `10.10.0.0/16`. Chapter 10 checked that route but did not create it. Remove it from the VPN server if nothing else uses the range.
 
-To build the lab again, start at chapter 10. Bare metal capacity changes, so chapter 12's capacity check can name a different zone.
+To build the lab again, start at chapter 10. Bare metal capacity changes, so chapter 12's capacity check can name a different zone. The build chapters were not run again on a fresh build after this teardown.
 
 ## Where these come from
 

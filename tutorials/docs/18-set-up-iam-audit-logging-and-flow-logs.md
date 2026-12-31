@@ -1,6 +1,5 @@
 # Set up IAM, audit logging and flow logs for Hyper-V
 
-<!-- evidence: executed -->
 
 Set up the IBM Cloud account layer for the Hyper-V lab: two access groups, tags, an Activity Tracker route, a VPC flow log and a bare metal quota check.
 
@@ -16,7 +15,7 @@ By the end of this chapter you will have:
 
 ![Two access groups hold roles on the resource group poc-s2d-bm-rg, which holds the VPC and its tags. A flow log collector writes the VPC's traffic records to one bucket. An Activity Tracker route writes audit events to another bucket. A quota check counts the account's bare metal servers.](images/18/account-layer.drawio.svg)
 
-The diagram shows the account layer. Callout 1 is the two access groups and their roles (step 1). Callout 2 is the resource group and its tags (step 2). Callout 3 is the Activity Tracker route (step 4). Callout 4 is the flow log collector (step 5). Callout 5 is the two Object Storage buckets (step 3). Callout 6 is the quota check (step 6). [Download the editable diagram](images/18/account-layer.drawio.svg). <!-- ev: diagram -->
+The diagram shows the account layer. Callout 1 is the two access groups and their roles (step 1). Callout 2 is the resource group and its tags (step 2). Callout 3 is the Activity Tracker route (step 4). Callout 4 is the flow log collector (step 5). Callout 5 is the two Object Storage buckets (step 3). Callout 6 is the quota check (step 6). [Download the editable diagram](images/18/account-layer.drawio.svg). 
 
 ## Before you begin
 
@@ -53,7 +52,7 @@ Each policy command prints the roles and the resource group `poc-s2d-bm-rg`. Che
 ibmcloud iam access-group-policies hyperv-platform-operators
 ```
 
-The output lists two policies for the group: one on service `is` and one on the resource group. IBM states that access to a container resource does not grant access to the resources inside it, so a policy on a VPC does not cover its subnets ([Managing IAM access for VPC](https://cloud.ibm.com/docs/vpc?topic=vpc-iam-getting-started)). The policies here apply to everything in the resource group. <!-- ev: access-groups -->
+The output lists two policies for the group: one on service `is` and one on the resource group. IBM states that access to a container resource does not grant access to the resources inside it, so a policy on a VPC does not cover its subnets ([Managing IAM access for VPC](https://cloud.ibm.com/docs/vpc?topic=vpc-iam-getting-started)). The policies here apply to everything in the resource group. 
 
 ![The Access groups page of the IBM Cloud console, filtered by hyperv: two groups, hyperv-platform-operators and hyperv-vm-operators, created in this account.](images/18/console-access-groups.png)
 
@@ -71,7 +70,7 @@ done
 ibmcloud resource search 'tags:"project:hyper-v"' --output json | jq -r '.items[].name'
 ```
 
-The search lists the tagged resources by name. A resource can take a few minutes to show up in the search after it is tagged. <!-- ev: tags -->
+The search lists the tagged resources by name. A resource can take a few minutes to show up in the search after it is tagged. 
 
 ## Step 3: Create the Object Storage instance and two buckets
 
@@ -86,7 +85,7 @@ ibmcloud cos bucket-create --bucket hv-audit-$SUF --region eu-de --class smart
 ibmcloud cos bucket-create --bucket hv-flow-$SUF --region eu-de --class smart
 ```
 
-Without `-d`, the instance command asks which of two deployments to use and stops when it has no terminal input. Each bucket command prints the bucket name, region `eu-de` and class `Smart`. Bucket names are unique across IBM Cloud, so the commands add a number. <!-- ev: cos -->
+Without `-d`, the instance command asks which of two deployments to use and stops when it has no terminal input. Each bucket command prints the bucket name, region `eu-de` and class `Smart`. Bucket names are unique across IBM Cloud, so the commands add a number. 
 
 ## Step 4: Route audit events to a bucket
 
@@ -116,7 +115,7 @@ Activity Tracker Event Routing sends the audit events of the account's services 
 
    The output shows the rule with the target ID and the locations `eu-de` and `global`.
 
-A route selects events by location, not by resource group, so this route sends the events of every resource in the account in `eu-de` and `global` to the bucket, not only the lab's. The account already had a route to a Cloud Logs target; a second route does not replace it. About a minute after the route exists, the bucket holds an object whose name contains the account ID and `eu-de`. <!-- ev: atracker -->
+A route selects events by location, not by resource group, so this route sends the events of every resource in the account in `eu-de` and `global` to the bucket, not only the lab's. The account already had a route to a Cloud Logs target; a second route does not replace it. About a minute after the route exists, the bucket holds an object whose name contains the account ID and `eu-de`. 
 
 ## Step 5: Create a flow log on the VPC
 
@@ -129,7 +128,7 @@ ibmcloud iam authorization-policy-create is cloud-object-storage Reader --source
 ibmcloud is flow-log-create --name poc-s2d-bm-flow --bucket hv-flow-$SUF --target poc-s2d-bm-vpc --target-type vpc --active true --resource-group-name poc-s2d-bm-rg
 ```
 
-The create command fails with "Your Cloud Object Storage (COS) bucket is missing the Identity Authorization Management (IAM) authorization" when the Writer policy is scoped to a source resource group; the policy in this step has no source scope and the command succeeds. Leaving out `--target-type` prints the command's help text. The output shows `Active   true` and the VPC `poc-s2d-bm-vpc`. Within a minute the flow log bucket holds objects under `ibm_vpc_flowlogs_v1/`, with one object per interface, per direction. <!-- ev: flowlog -->
+The create command fails with "Your Cloud Object Storage (COS) bucket is missing the Identity Authorization Management (IAM) authorization" when the Writer policy is scoped to a source resource group; the policy in this step has no source scope and the command succeeds. Leaving out `--target-type` prints the command's help text. The output shows `Active   true` and the VPC `poc-s2d-bm-vpc`. Within a minute the flow log bucket holds objects under `ibm_vpc_flowlogs_v1/`, with one object per interface, per direction. 
 
 ![The Flow logs for VPC page of the IBM Cloud console, region Frankfurt (eu-de): the flow log poc-s2d-bm-flow, status Stable and active, target poc-s2d-bm-vpc of type VPC, object storage bucket hv-flow-78608, resource group poc-s2d-bm-rg.](images/18/console-flow-logs.png)
 
@@ -144,7 +143,7 @@ ibmcloud target -r eu-de
 ibmcloud is vpc-address-prefixes poc-s2d-bm-vpc --output json | jq length
 ```
 
-The loop prints the count for each region. The account's total across all regions is the figure that counts against 25, so run the loop for every region you use. Contact IBM support to raise a quota. <!-- ev: quota -->
+The loop prints the count for each region. The account's total across all regions is the figure that counts against 25, so run the loop for every region you use. Contact IBM support to raise a quota. 
 
 ## Troubleshooting
 

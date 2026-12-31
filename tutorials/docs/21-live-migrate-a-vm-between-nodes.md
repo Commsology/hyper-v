@@ -1,6 +1,5 @@
 # Live-migrate a running VM between Hyper-V cluster nodes
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-11-26 -->
 
 Move the running VM poc-s2d-bm-vm-01 to the other Hyper-V cluster node with live migration, then read the cluster state and events that record the move.
 
@@ -14,7 +13,6 @@ Time: 30 minutes. This is the second chapter of the series "Run VMs on the lab".
 ![The cluster role poc-s2d-bm-vm-01 moves from node 1 to node 2 in 5.8 seconds while its disk stays at the same path on S2D-CSV, and the VM then moves back.](images/21/live-migration.drawio.svg)
 
 The diagram shows the move. Callout 1 is the role on node 1 before the move (step 1). Callout 2 is the live migration setting of node 1 (step 2). Callout 3 is the VM disk on the shared volume, at the same path before and after the move (step 3). Callout 4 is the log of the role's owner and state, with the three states Online, Pending and Online (steps 4 and 6). Callout 5 is the live migration to node 2 (step 5). Callout 6 is the Hyper-V events on the two nodes (step 8). Callout 7 is the move back to node 1 (step 9). [Download the editable diagram](images/21/live-migration.drawio.svg).
-<!-- ev: diagram -->
 
 ## Before you begin
 
@@ -43,7 +41,6 @@ Name             OwnerNode        State
 ----             ---------        -----
 poc-s2d-bm-vm-01 poc-s2d-bm-spik Online
 ```
-<!-- ev: owner-before -->
 
 Node 1, `poc-s2d-bm-spik`, owned the role, and it was `Online`.
 
@@ -65,7 +62,6 @@ VirtualMachineMigrationAuthenticationType : CredSSP
 VirtualMachineMigrationPerformanceOption  : Compression
 MaximumVirtualMachineMigrations           : 1
 ```
-<!-- ev: host-settings -->
 
 Live migration was enabled on node 1 (`True`), with CredSSP authentication, the `Compression` performance option and one migration at a time.
 
@@ -82,9 +78,6 @@ Path
 ----
 C:\ClusterStorage\S2D-CSV\poc-s2d-bm-vm-01\poc-s2d-bm-vm-01.vhdx
 ```
-<!-- ev: disk-before -->
-<!-- ev: disk-on-shared -->
-<!-- ev: lm-def -->
 
 The disk path was on `C:\ClusterStorage\S2D-CSV`, the shared volume.
 
@@ -123,8 +116,6 @@ Stop-Job $job; Remove-Job $job
 ```text
 move took 5.8 s
 ```
-<!-- ev: move -->
-<!-- ev: move-cmd -->
 
 The move to node 2, `s2d-bm-n2`, took 5.8 seconds.
 
@@ -143,7 +134,6 @@ Get-Content $log | ForEach-Object { $k = ($_ -split ',',2)[1]; if ($k -ne $prev)
 07:05:59.718,s2d-bm-n2,Pending
 07:06:01.188,s2d-bm-n2,Online
 ```
-<!-- ev: poll -->
 
 The role stayed on node 1 and `Online`, went `Pending` for 5.5 seconds, changed owner to `s2d-bm-n2` while still `Pending`, and was `Online` on node 2 again.
 
@@ -170,12 +160,10 @@ Path
 ----
 C:\ClusterStorage\S2D-CSV\poc-s2d-bm-vm-01\poc-s2d-bm-vm-01.vhdx
 ```
-<!-- ev: owner-after -->
 
 The role was owned by `s2d-bm-n2` and the VM was `Running` there. The disk path was the same as before the move. `Uptime` showed 4.4 seconds: the counter started again on the new node, so `Uptime` does not show whether the VM restarted.
 
 The VM's display shows whether it restarted. A restart without a key press ends at the UEFI boot summary, "The boot loader failed". The picture of the display taken on node 2 after the move, with the step 9 script of chapter 20, still showed "Select language settings" from Windows Setup.
-<!-- ev: screen-after -->
 
 ## Step 8: Read the migration events
 
@@ -197,7 +185,6 @@ foreach ($n in @($src, $dst)) {
 --- s2d-bm-n2
 07:06:00 20418 The Virtual Machine Management service successfully completed the live migration of virtual machine 'poc-s2d-bm-vm-01' (VMID <vm-id>), received from IP address: '10.10.1.4'.
 ```
-<!-- ev: events -->
 
 Event 20413 on node 1 started the migration. Event 20415 reported it complete with a blackout time of 1.2 seconds. Event 20418 on node 2 reported the VM received from `10.10.1.4`, node 1's address.
 
@@ -214,7 +201,6 @@ Name             OwnerNode       State
 ----             ---------       -----
 poc-s2d-bm-vm-01 poc-s2d-bm-spik Online
 ```
-<!-- ev: move-back -->
 
 The role returned to node 1 and was `Online`.
 

@@ -1,6 +1,5 @@
 # Monitor Hyper-V VMs with IBM Cloud Monitoring and Logs
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-12-01 -->
 
 Send per-VM metrics from Hyper-V hosts, metrics and events from Windows and Linux VMs, a per-VM dashboard and a guest service alert to IBM Cloud.
 
@@ -16,7 +15,7 @@ Chapter 41 of the series, in the part "Operate the lab". By the end you will hav
 
 ![Node 1 runs the Windows exporter with the hyperv collector, which reports all 11 VMs, and a Prometheus agent. Inside the VM poc-s2d-bm-vm-02 a second exporter with its own Prometheus agent sends guest metrics, and the Logging agent sends the guest's Application and System events. All three paths leave through the public gateway over HTTPS. The Monitoring instance holds the dashboard and the alert. The Logs instance holds the guest's events.](images/41/vm-monitoring-paths.drawio.svg)
 
-The diagram shows three data paths. Path 1 is the exporter on the host: with the `hyperv` collector it reports every VM on the node, so the VMs need no agent. Path 2 is an exporter and a Prometheus agent inside a Windows VM; they report what only the guest knows. Path 3 is the Logging agent inside the VM, which reads the guest's Windows event log. A Linux VM uses the same paths with Linux agents (section [Linux guest](#linux-guest)). All three send over HTTPS on port 443 through the public gateway of the node's subnet. [Download the editable diagram](images/41/vm-monitoring-paths.drawio.svg). <!-- ev: diagram -->
+The diagram shows three data paths. Path 1 is the exporter on the host: with the `hyperv` collector it reports every VM on the node, so the VMs need no agent. Path 2 is an exporter and a Prometheus agent inside a Windows VM; they report what only the guest knows. Path 3 is the Logging agent inside the VM, which reads the guest's Windows event log. A Linux VM uses the same paths with Linux agents (section [Linux guest](#linux-guest)). All three send over HTTPS on port 443 through the public gateway of the node's subnet. [Download the editable diagram](images/41/vm-monitoring-paths.drawio.svg). 
 
 ## Before you begin
 
@@ -49,7 +48,7 @@ Restart-Service windows_exporter
 (Invoke-WebRequest http://localhost:9182/metrics -UseBasicParsing).Content.Split("`n") | Where-Object { $_ -like 'windows_hyperv*' } | Measure-Object | Select-Object -ExpandProperty Count
 ```
 
-The exporter printed Hyper-V lines: 2,196 on node 1, 2,370 on node 2 and 1,476 on node 3. After one minute IBM Cloud Monitoring held the series. <!-- ev: hyperv-collector -->
+The exporter printed Hyper-V lines: 2,196 on node 1, 2,370 on node 2 and 1,476 on node 3. After one minute IBM Cloud Monitoring held the series. 
 
 ## Step 2: Query the per-VM metrics from the hosts
 
@@ -74,7 +73,7 @@ The query listed all 11 VMs, among them `poc-s2d-bm-vm-01`, `poc-s2d-bm-vm-02`, 
 
 The adapter label of a VM adapter reads `<VM name>_Network Adapter_<GUID>--<GUID>`. The metric also holds host adapters such as `vSwitch-External` and `PAhostVNic1`. The first network panel took the VM name with the pattern `(.*)_Network Adapter.*` and showed `n/a` legends, because the host adapters do not match. The fixed panel selects `adapter=~".+Network Adapter.+"` and takes the VM name with `^([^_]+)_.*`.
 
-The `windows_hyperv_virtual_machine_health_total_count` metric with the state `ok` read 7, 5 and 3 on the three nodes and `critical` read 0. <!-- ev: vm-metrics -->
+The `windows_hyperv_virtual_machine_health_total_count` metric with the state `ok` read 7, 5 and 3 on the three nodes and `critical` read 0. 
 
 ## Step 3: Install the exporter inside the VM
 
@@ -101,7 +100,7 @@ Invoke-Command -Session $s -ScriptBlock {
 }
 ```
 
-The install exited with 0. The services `prometheus_agent` and `windows_exporter` were `Running` with the start type `Automatic`. <!-- ev: guest-exporter -->
+The install exited with 0. The services `prometheus_agent` and `windows_exporter` were `Running` with the start type `Automatic`. 
 
 ## Step 4: Check the guest metrics in Monitoring
 
@@ -111,7 +110,7 @@ The Prometheus agent counts its sends. After 90 seconds it had sent 1,924 sample
 count by (instance) ({__name__=~"windows_.+"})
 ```
 
-The instance list held `POC-S2D-BM-VM02` with 1,871 `windows_` series, next to the three nodes. <!-- ev: guest-data -->
+The instance list held `POC-S2D-BM-VM02` with 1,871 `windows_` series, next to the three nodes. 
 
 ## Step 5: Create a service ID that can only send logs
 
@@ -123,7 +122,7 @@ ibmcloud iam service-policy-create hyperv-vm-logs-sender --roles Sender --servic
 ibmcloud iam service-api-key-create hyperv-vm-logs-ingest hyperv-vm-logs-sender --file vm-logs-ingest-key.json
 ```
 
-The first policy command failed, because the variable that held the instance GUID also held the header text of the CLI output. Read the GUID with `ibmcloud resource service-instance poc-s2d-bm-logs --guid` only when no header text comes with it, or copy the GUID by hand. The key is in the field `apikey` of `vm-logs-ingest-key.json`. Keep the file out of the repository and delete it after the install. <!-- ev: sender-id -->
+The first policy command failed, because the variable that held the instance GUID also held the header text of the CLI output. Read the GUID with `ibmcloud resource service-instance poc-s2d-bm-logs --guid` only when no header text comes with it, or copy the GUID by hand. The key is in the field `apikey` of `vm-logs-ingest-key.json`. Keep the file out of the repository and delete it after the install. 
 
 ## Step 6: Install the Logging agent inside the VM
 
@@ -140,7 +139,7 @@ Get-Service fluent-bit | Format-Table Name, Status, StartType
 "Key file left on the VM: $(Test-Path C:\Windows\Temp\lg\k.txt)"
 ```
 
-The service `fluent-bit` was `Running` with the start type `Automatic`, and the key file was gone. One copy into the VM failed: the `.sha256` file, after repeated SSH logins to the node were refused for a few minutes with "Permission denied". The install then used the checksum that IBM prints at its download location, which matched the zip file. <!-- ev: guest-agent -->
+The service `fluent-bit` was `Running` with the start type `Automatic`, and the key file was gone. One copy into the VM failed: the `.sha256` file, after repeated SSH logins to the node were refused for a few minutes with "Permission denied". The install then used the checksum that IBM prints at its download location, which matched the zip file. 
 
 ## Step 7: Send a test event and find it in IBM Cloud Logs
 
@@ -158,9 +157,9 @@ curl -sS -X POST "https://<logs-instance-guid>.api.eu-de.logs.cloud.ibm.com/v1/q
   -d '{"query":"source logs | filter $d.subsystemName == '"'"'HvGuestTest'"'"' | limit 3","metadata":{"syntax":"dataprime","tier":"frequent_search"}}'
 ```
 
-The event arrived with `applicationName` `POC-S2D-BM-VM02`, `subsystemName` `HvGuestTest`, `EventID` 901, severity 3 and `meta.platform` `windows-guest`. <!-- ev: guest-event -->
+The event arrived with `applicationName` `POC-S2D-BM-VM02`, `subsystemName` `HvGuestTest`, `EventID` 901, severity 3 and `meta.platform` `windows-guest`. 
 
-In the Cloud Logs UI, open **Explore logs** and choose the guest in the **Application** filter of the left panel. With the range of the last 15 minutes the filter listed 18 events. Among them were `Microsoft-Windows-Time-Service` events of the guest, for example "The time service is now synchronizing the system time ... VM IC Time Synchronization Provider", written when Windows Time was restarted in the guest. A Lucene query with `applicationname:` returned "No results found" for the same events; the filter in the left panel worked. <!-- ev: guest-logs-ui -->
+In the Cloud Logs UI, open **Explore logs** and choose the guest in the **Application** filter of the left panel. With the range of the last 15 minutes the filter listed 18 events. Among them were `Microsoft-Windows-Time-Service` events of the guest, for example "The time service is now synchronizing the system time ... VM IC Time Synchronization Provider", written when Windows Time was restarted in the guest. A Lucene query with `applicationname:` returned "No results found" for the same events; the filter in the left panel worked. 
 
 ![The Explore logs page of the IBM Cloud Logs UI with the Application filter set to the guest poc-s2d-bm-vm02: 18 logs in the last 15 minutes. The first two are events of the subsystem Microsoft-Windows-Time-Service from POC-S2D-BM-VM02, one about the time service synchronizing with the VM IC Time Synchronization Provider and one about the NtpClient receiving valid time data.](images/41/console-guest-logs.png)
 
@@ -174,7 +173,7 @@ curl -s -X POST https://eu-de.monitoring.cloud.ibm.com/api/v3/dashboards \
   --data @hyper-v-s2d-bm-poc/monitoring/dashboard-vms-create.json | jq '.dashboard.name'
 ```
 
-The dashboard appears under My Dashboards. The same body was posted a second time as a test and the API accepted it. At the time of the screenshot, memory in the guest read 30.41 percent, guest CPU 1.11 percent and VM CPU from the hosts for `poc-s2d-bm-vm-02` 4.23 percent. <!-- ev: dashboard -->
+The dashboard appears under My Dashboards. The same body was posted a second time as a test and the API accepted it. At the time of the screenshot, memory in the guest read 30.41 percent, guest CPU 1.11 percent and VM CPU from the hosts for `poc-s2d-bm-vm-02` 4.23 percent. 
 
 ![The dashboard Hyper-V VMs in IBM Cloud Monitoring. The panel VM CPU used, seen from the hosts, lists the VMs; the first legend value is hv-vmm-01 at 7.57 and poc-s2d-bm-vm-02 shows 4.23 percent. The panel VM network received shows poc-s2d-bm-vm-02 at 0.0003 MB per second. Guest CPU used for poc-s2d-bm-vm-02 shows 1.11 percent and guest memory used shows 30.41 percent.](images/41/console-vm-dashboard.png)
 
@@ -201,7 +200,7 @@ Start-Service w32time
 
 The first test stopped the service at 03:53:01 on the clock of the guest, which is 11:53 UTC, and started it again at 03:57:59. The Events page showed no event for the guest in the first 5 minutes, and the test was recorded as a failure. The page did list the event later: "Hyper-V guest: a key Windows service is stopped is Triggered" at 11:55:00, `Resolved` after 4 minutes, with the labels `POC-S2D-BM-VM02` and `W32Time`. The alert had fired. The Events page lists an alert event several minutes after the alert fires.
 
-The second test measured that delay. The service was stopped at 13:21:30 UTC and started at 13:28:28 UTC. The metric read 0 for the whole time. The Events page was loaded at 13:24, 13:28 and 13:31 with the range set to the last hour, and it listed 0 events each time. At 13:31 with the range set to the last 2 days, and at 13:33 with the range set to 6 hours, it listed the event "Hyper-V guest: a key Windows service is stopped is Triggered" with the time 13:24:00, 2 minutes 30 seconds after the stop. The event first appeared between 13:28 and 13:31, 7 to 10 minutes after the stop. <!-- ev: guest-alert -->
+The second test measured that delay. The service was stopped at 13:21:30 UTC and started at 13:28:28 UTC. The metric read 0 for the whole time. The Events page was loaded at 13:24, 13:28 and 13:31 with the range set to the last hour, and it listed 0 events each time. At 13:31 with the range set to the last 2 days, and at 13:33 with the range set to 6 hours, it listed the event "Hyper-V guest: a key Windows service is stopped is Triggered" with the time 13:24:00, 2 minutes 30 seconds after the stop. The event first appeared between 13:28 and 13:31, 7 to 10 minutes after the stop. 
 
 ![The Events page of IBM Cloud Monitoring, last 6 hours, listing two events at 1:24:00 PM. The first is Hyper-V guest: a key Windows service is stopped is Triggered, with the labels running true, prometheus_remote_write, WORKGROUP, POC-S2D-BM-VM02, windows_exporter and W32Time. The second is Hyper-V host: cluster, Hyper-V or time service stopped is Triggered, with the same labels.](images/41/console-guest-alert-event.png)
 
@@ -221,7 +220,7 @@ IBM shows an API key only when the key is created. The key `hyperv-vm-logs-inges
 ibmcloud iam service-api-key-create hyperv-linux-logs-ingest hyperv-vm-logs-sender --file linux-logs-ingest-key.json
 ```
 
-The key went from the workstation through node 2 into a file readable by root only in the VM. The file was shredded after the install, and no copy of the key remained in the VM. Put the Monitor API token of chapter 40, step 2 into a second root-only file the same way. Pass both to the install commands in the sections that follow as files and never write a key on a command line. <!-- ev: linux-key -->
+The key went from the workstation through node 2 into a file readable by root only in the VM. The file was shredded after the install, and no copy of the key remained in the VM. Put the Monitor API token of chapter 40, step 2 into a second root-only file the same way. Pass both to the install commands in the sections that follow as files and never write a key on a command line. 
 
 ### Install the Logging agent
 
@@ -234,7 +233,7 @@ dpkg -i logs-router-agent-ubuntu24-1.9.1.deb
 systemctl is-active fluent-bit
 ```
 
-The `-k` option takes the key as an argument, so the key is visible in the process list of the VM while the command runs. The service `fluent-bit` was `active`. <!-- ev: linux-logging-agent -->
+The `-k` option takes the key as an argument, so the key is visible in the process list of the VM while the command runs. The service `fluent-bit` was `active`. 
 
 ### Install the exporter and the Prometheus agent
 
@@ -279,7 +278,7 @@ systemctl restart prometheus
 systemctl is-active prometheus prometheus-node-exporter fluent-bit
 ```
 
-All three printed `active`. <!-- ev: linux-metrics-agent -->
+All three printed `active`. 
 
 ### Check the metrics in Monitoring
 
@@ -289,7 +288,6 @@ Prometheus's own counters showed 0 samples sent after 20 seconds, because the fi
 count by (instance) ({__name__=~"node_.+",instance="hv-harden-lin01"})
 ```
 
-<!-- ev: linux-metrics-data -->
 
 ### Find the events in Logs
 
@@ -299,7 +297,7 @@ The agent's default input path is `/var/log/**/*.log`. Run the first query of st
 source logs | filter $l.applicationname == 'hv-harden-lin01'
 ```
 
-The query returned events from `/var/log/apt/term.log` (160) and `/var/log/apt/history.log` (6), with the `subsystemName` `linux-guest`. <!-- ev: linux-first-logs -->
+The query returned events from `/var/log/apt/term.log` (160) and `/var/log/apt/history.log` (6), with the `subsystemName` `linux-guest`. 
 
 A test line written to the top-level file `/var/log/hvguesttest.log` did not arrive within about 2 minutes, after 2 queries. The same line written to `/var/log/hvtest/hvguesttest.log` arrived. The cause was not isolated. The file `/var/log/syslog` has no `.log` suffix, so the path pattern does not match it.
 
@@ -308,9 +306,9 @@ mkdir -p /var/log/hvtest
 echo "$(date -u +%FT%TZ) WARNING HvGuestTest Linux guest log test from hv-harden-lin01 on the Hyper-V cluster" >> /var/log/hvtest/hvguesttest.log
 ```
 
-The event arrived with `applicationName` `hv-harden-lin01`, `file` `/var/log/hvtest/hvguesttest.log`, `meta.hostname` `hv-harden-lin01`, `subsystemName` `linux-guest` and the tag `host.var.log.hvtest.hvguesttest.log`. The `log` field read "2026-12-02T15:00:29Z WARNING HvGuestTest Linux guest log test from hv-harden-lin01 on the Hyper-V cluster". <!-- ev: linux-test-event -->
+The event arrived with `applicationName` `hv-harden-lin01`, `file` `/var/log/hvtest/hvguesttest.log`, `meta.hostname` `hv-harden-lin01`, `subsystemName` `linux-guest` and the tag `host.var.log.hvtest.hvguesttest.log`. The `log` field read "2026-12-02T15:00:29Z WARNING HvGuestTest Linux guest log test from hv-harden-lin01 on the Hyper-V cluster". 
 
-In the Cloud Logs UI, **Explore logs** with the Application filter set to `hv-harden-lin01` and the range of the last 15 minutes listed 167 events. The first was the test line. <!-- ev: linux-logs-ui -->
+In the Cloud Logs UI, **Explore logs** with the Application filter set to `hv-harden-lin01` and the range of the last 15 minutes listed 167 events. The first was the test line. 
 
 ![The Explore logs page of the IBM Cloud Logs UI with the Application filter set to hv-harden-lin01: 167 logs in the last 15 minutes. The first log is the test line HvGuestTest Linux guest log test from hv-harden-lin01 on the Hyper-V cluster, from the file /var/log/hvtest/hvguesttest.log with the subsystem linux-guest. The next logs come from /var/log/apt/history.log and /var/log/apt/term.log.](images/41/console-linux-guest-logs.png)
 

@@ -1,6 +1,5 @@
 # Plan Windows licensing and cost for Hyper-V on IBM Cloud
 
-<!-- evidence: cited -->
 
 IBM bills Windows Server Datacenter on bare metal per core, and Microsoft licenses every Windows guest under it. This page prices the lab and a cluster.
 
@@ -23,11 +22,11 @@ The diagram shows where each licence attaches. Callout 1 is the host: IBM bills 
 
 ## What IBM's Windows Datacenter image charge covers
 
-The stock image `ibm-windows-server-2025-full-datacenter-amd64-*` carries an hourly licence charge for each processor core of the bare metal server. The IBM Cloud Global Catalog lists the charge as `part-is.image.Windows-DC-OS`, in "Virtual Processor Core-Hour", at 0.10302 US dollars for the `bx3d-metal-48x256` and `cx3d-metal-48x128` profiles in `eu-de`. <!-- ev: dc-image-charge -->
+The stock image `ibm-windows-server-2025-full-datacenter-amd64-*` carries an hourly licence charge for each processor core of the bare metal server. The IBM Cloud Global Catalog lists the charge as `part-is.image.Windows-DC-OS`, in "Virtual Processor Core-Hour", at 0.10302 US dollars for the `bx3d-metal-48x256` and `cx3d-metal-48x128` profiles in `eu-de`. 
 
-The November 2026 usage report for the lab's resource group shows the number of cores IBM bills. Each bare metal server was billed 24 core-hours for every hour it ran, under the usage metric `WINDOWS_DCE_INSTANCE_HOURS`. The profile lists 2 sockets and a core count of 24, and 48 vCPU in its name. <!-- ev: dc-image-cores -->
+The November 2026 usage report for the lab's resource group shows the number of cores IBM bills. Each bare metal server was billed 24 core-hours for every hour it ran, under the usage metric `WINDOWS_DCE_INSTANCE_HOURS`. The profile lists 2 sockets and a core count of 24, and 48 vCPU in its name. 
 
-[Microsoft's Windows Server 2025 licensing guidance](https://www.microsoft.com/licensing/guidance/Windows-Server-2025) states that "all physical cores on the server must be licensed", with a minimum of 8 core licences per processor and 16 per server. A server with 24 licensed cores meets both minimums. <!-- ev: ms-core-rule -->
+[Microsoft's Windows Server 2025 licensing guidance](https://www.microsoft.com/licensing/guidance/Windows-Server-2025) states that "all physical cores on the server must be licensed", with a minimum of 8 core licences per processor and 16 per server. A server with 24 licensed cores meets both minimums. 
 
 Three points are not stated in any source that was read and need confirmation:
 
@@ -37,7 +36,7 @@ Three points are not stated in any source that was read and need confirmation:
 
 ## Guest licensing
 
-With Datacenter, [Microsoft licenses an unlimited number of Windows guests on the licensed host. Standard licenses two](https://www.microsoft.com/licensing/guidance/Windows-Server-2025). The table lists each guest type and where its licence comes from. <!-- ev: ms-guest-rights -->
+With Datacenter, [Microsoft licenses an unlimited number of Windows guests on the licensed host. Standard licenses two](https://www.microsoft.com/licensing/guidance/Windows-Server-2025). The table lists each guest type and where its licence comes from. 
 
 | Guest | Where the licence comes from | Status |
 |---|---|---|
@@ -50,34 +49,34 @@ Caption: Guest licence sources on the Hyper-V cluster.
 
 ## Pay-as-you-go versus bring your own licence
 
-IBM sells Windows through the image charge, hourly, or accepts a licence you own. [IBM documents bring your own licence for VPC](https://cloud.ibm.com/docs/vpc?topic=vpc-byol-vpc-about) as a custom image imported from IBM Cloud Object Storage, with "no additional costs" for the licence, and states that Windows BYOL images "can be used to provision an instance on a public or dedicated host". <!-- ev: ibm-byol -->
+IBM sells Windows through the image charge, hourly, or accepts a licence you own. [IBM documents bring your own licence for VPC](https://cloud.ibm.com/docs/vpc?topic=vpc-byol-vpc-about) as a custom image imported from IBM Cloud Object Storage, with "no additional costs" for the licence, and states that Windows BYOL images "can be used to provision an instance on a public or dedicated host". 
 
 Four points limit what that gives a Hyper-V cluster:
 
-- IBM's BYOL page lists Windows versions up to Windows Server 2022, while the VPC operating system list read on 28 November 2026 includes `windows-2025-amd64-byol`, labelled "Standard Edition - BYOL". It lists no Datacenter BYOL operating system. Storage Spaces Direct requires the Datacenter edition ([Deploy Storage Spaces Direct](https://learn.microsoft.com/en-us/windows-server/storage/storage-spaces/deploy-storage-spaces-direct)). Whether a Datacenter licence you own can be applied to a Standard-labelled BYOL image on bare metal is not stated. Ask IBM Cloud support. <!-- ev: ibm-byol-os -->
-- IBM's BYOL page names virtual server instances, a public or dedicated host, and does not mention bare metal servers. The catalogue lists a zero-price `part-is.image.windowsOS-BYOL` metric on the bare metal plans. Whether BYOL is supported on bare metal needs confirmation from IBM. <!-- ev: ibm-byol-bm -->
-- [Microsoft licenses by virtual machine](https://www.microsoft.com/licensing/guidance/Windows-Server-2025) only for "subscription licenses or licenses with active Software Assurance". <!-- ev: ms-per-vm -->
-- [IBM's License Mobility page](https://cloud.ibm.com/docs/microsoft?topic=microsoft-microsoft-license-mobility) states that "The Windows Server operating system licenses remain assigned to customers' on-premises hardware". License Mobility does not move a Windows Server licence to IBM Cloud. It lists Microsoft System Center servers among the eligible products. <!-- ev: ibm-license-mobility -->
+- IBM's BYOL page lists Windows versions up to Windows Server 2022, while the VPC operating system list read on 28 November 2026 includes `windows-2025-amd64-byol`, labelled "Standard Edition - BYOL". It lists no Datacenter BYOL operating system. Storage Spaces Direct requires the Datacenter edition ([Deploy Storage Spaces Direct](https://learn.microsoft.com/en-us/windows-server/storage/storage-spaces/deploy-storage-spaces-direct)). Whether a Datacenter licence you own can be applied to a Standard-labelled BYOL image on bare metal is not stated. Ask IBM Cloud support. 
+- IBM's BYOL page names virtual server instances, a public or dedicated host, and does not mention bare metal servers. The catalogue lists a zero-price `part-is.image.windowsOS-BYOL` metric on the bare metal plans. Whether BYOL is supported on bare metal needs confirmation from IBM. 
+- [Microsoft licenses by virtual machine](https://www.microsoft.com/licensing/guidance/Windows-Server-2025) only for "subscription licenses or licenses with active Software Assurance". 
+- [IBM's License Mobility page](https://cloud.ibm.com/docs/microsoft?topic=microsoft-microsoft-license-mobility) states that "The Windows Server operating system licenses remain assigned to customers' on-premises hardware". License Mobility does not move a Windows Server licence to IBM Cloud. It lists Microsoft System Center servers among the eligible products. 
 
 ## System Center and SCVMM
 
-[System Center licensing](https://www.microsoft.com/en-us/licensing/product-licensing/system-center) is per physical core of each server it manages, with the same minimums as Windows Server: 8 cores per processor and 16 per server. The two editions differ only in virtualization rights. Datacenter manages unlimited OSEs. Standard manages two. Virtual Machine Manager is included in both. <!-- ev: ms-system-center -->
+[System Center licensing](https://www.microsoft.com/en-us/licensing/product-licensing/system-center) is per physical core of each server it manages, with the same minimums as Windows Server: 8 cores per processor and 16 per server. The two editions differ only in virtualization rights. Datacenter manages unlimited OSEs. Standard manages two. Virtual Machine Manager is included in both. 
 
-For the two-node design, the managed servers are the two nodes with 24 licensed cores each, so 48 core licences in Datacenter edition. The Datacenter edition is the one that manages a host that runs many VMs. The IBM catalogue metrics read for the bare metal and VSI plans contain no System Center charge. Buy System Center through a Microsoft licensing channel and ask IBM whether any System Center licence is available on the bill. The SCVMM server runs on a Windows VSI. <!-- ev: no-sc-charge -->
+For the two-node design, the managed servers are the two nodes with 24 licensed cores each, so 48 core licences in Datacenter edition. The Datacenter edition is the one that manages a host that runs many VMs. The IBM catalogue metrics read for the bare metal and VSI plans contain no System Center charge. Buy System Center through a Microsoft licensing channel and ask IBM whether any System Center licence is available on the bill. The SCVMM server runs on a Windows VSI. 
 
 ## Client access licences
 
-[Microsoft requires](https://www.microsoft.com/en-us/licensing/product-licensing/windows-server) a Windows Server CAL for "every user or device" that accesses a licensed Windows Server, for both Standard and Datacenter. Remote Desktop Services needs its own CALs. Microsoft states that a pay-as-you-go subscription does not require CALs, but that statement is about Microsoft's own subscription and not about IBM's image charge. <!-- ev: ms-cals -->
+[Microsoft requires](https://www.microsoft.com/en-us/licensing/product-licensing/windows-server) a Windows Server CAL for "every user or device" that accesses a licensed Windows Server, for both Standard and Datacenter. Remote Desktop Services needs its own CALs. Microsoft states that a pay-as-you-go subscription does not require CALs, but that statement is about Microsoft's own subscription and not about IBM's image charge. 
 
 Whether a CAL is needed for users of VMs on the cluster, and whether IBM's charge replaces it, is not stated in a source that was read. Confirm both with IBM Cloud support and with your Microsoft licensing reseller.
 
 ## Support included with the licence
 
-IBM Cloud support covers the base Windows image. [IBM's FAQ for Windows Server stock images](https://cloud.ibm.com/docs/vpc?topic=vpc-windows-server-stock-images-faq) states that for Datacenter edition "troubleshooting or supporting the Hyper-V configuration is not supported". The support page [Check limits and support for Hyper-V on IBM Cloud VPC](reference-limits-and-support.md) sets out the split. <!-- ev: ibm-support-faq -->
+IBM Cloud support covers the base Windows image. [IBM's FAQ for Windows Server stock images](https://cloud.ibm.com/docs/vpc?topic=vpc-windows-server-stock-images-faq) states that for Datacenter edition "troubleshooting or supporting the Hyper-V configuration is not supported". The support page [Check limits and support for Hyper-V on IBM Cloud VPC](reference-limits-and-support.md) sets out the split. 
 
 ## What the lab costs each month
 
-The lab runs 3 bare metal servers and 3 Windows VSIs in resource group `poc-s2d-bm-rg`: two `bx3d-metal-48x256` nodes, one `cx3d-metal-48x128` replica host, two `bx2-4x16` VSIs and one `bx2-8x32` VSI. Each bare metal server also pays a bandwidth charge, billed on the 100 Gbps (100,000 Mbps) interface speed at 0.00001661 US dollars per Mbps-hour. The table lists each item at list price. <!-- ev: lab-bill -->
+The lab runs 3 bare metal servers and 3 Windows VSIs in resource group `poc-s2d-bm-rg`: two `bx3d-metal-48x256` nodes, one `cx3d-metal-48x128` replica host, two `bx2-4x16` VSIs and one `bx2-8x32` VSI. Each bare metal server also pays a bandwidth charge, billed on the 100 Gbps (100,000 Mbps) interface speed at 0.00001661 US dollars per Mbps-hour. The table lists each item at list price. 
 
 | Item | Quantity | Unit price (USD per hour) | Monthly (USD) |
 |---|---|---|---|
@@ -97,13 +96,13 @@ The lab's transit gateway and client VPN server are created outside the lab ([ch
 
 ## What a sized production cluster costs each month
 
-The sizing method in `hyper-v-s2d-bm-poc/README.md` checks storage, then memory and CPU with one node down, then network. The example is two `bx3d-metal-48x256` nodes with nested mirror-accelerated parity. <!-- ev: sizing-example -->
+The sizing method in `hyper-v-s2d-bm-poc/README.md` checks storage, then memory and CPU with one node down, then network. The example is two `bx3d-metal-48x256` nodes with nested mirror-accelerated parity. 
 
 - **Storage:** 61.44 TB raw, 46.08 TB after the reserve of two drives, and 16.1 to 18.4 TB usable with nested mirror-accelerated parity. The example needs 24 VMs of 400 GB, which is 9.6 TB.
 - **Memory and CPU:** with one node down, 24 VMs of 2 vCPU and 8 GB use 48 vCPU and 192 GB. One node has 48 vCPU and 256 GB.
 - **Network:** both nodes share one 100 Gbps interface each, and there is no RDMA.
 
-The example adds a domain controller VSI, a file share witness VSI in the third zone, and an SCVMM VSI. Access is by a transit gateway with one connection and a client VPN server with five connected clients. No server has a floating IP. The table lists the cost at list price. <!-- ev: prod-bill -->
+The example adds a domain controller VSI, a file share witness VSI in the third zone, and an SCVMM VSI. Access is by a transit gateway with one connection and a client VPN server with five connected clients. No server has a floating IP. The table lists the cost at list price. 
 
 | Item | Quantity | Unit price (USD per hour) | Monthly (USD) |
 |---|---|---|---|
@@ -121,9 +120,9 @@ Caption: Monthly list cost of the sized two-node production cluster in eu-de.
 
 The total is about 14,900 US dollars a month, or about 620 US dollars for each of the 24 VMs. The catalogue states no billing period for the transit gateway charge of 40 US dollars per connection. The account's November 2026 usage report charges each connection once for the month, and the table counts it as monthly.
 
-The bare metal plans also carry reserved rates. With a one-year reservation the server is 3.25 US dollars an hour and the 100 Gbps bandwidth charge falls to 0.00001080 per Mbps-hour, which gives a total of 11,447.06 US dollars a month. With a three-year reservation the server is 2.25 US dollars an hour, the bandwidth charge is 0.000007475 per Mbps-hour, and the total is 9,502.05 US dollars a month. The licence charge has no reserved rate in the catalogue. Whether a reservation changes the bandwidth charge as the catalogue metric names suggest is not confirmed. <!-- ev: reserved-rates -->
+The bare metal plans also carry reserved rates. With a one-year reservation the server is 3.25 US dollars an hour and the 100 Gbps bandwidth charge falls to 0.00001080 per Mbps-hour, which gives a total of 11,447.06 US dollars a month. With a three-year reservation the server is 2.25 US dollars an hour, the bandwidth charge is 0.000007475 per Mbps-hour, and the total is 9,502.05 US dollars a month. The licence charge has no reserved rate in the catalogue. Whether a reservation changes the bandwidth charge as the catalogue metric names suggest is not confirmed. 
 
-Not in either table: VPC internet egress (0.10132 US dollars per GB for the first 9,995 GB in `eu-de`), Veeam Backup & Replication licences, System Center licences, CALs, an IBM support plan, and a second region for disaster recovery. <!-- ev: egress-rate -->
+Not in either table: VPC internet egress (0.10132 US dollars per GB for the first 9,995 GB in `eu-de`), Veeam Backup & Replication licences, System Center licences, CALs, an IBM support plan, and a second region for disaster recovery. 
 
 ## Design requirements
 

@@ -1,6 +1,5 @@
 # Replicate Hyper-V VMs to a second region with Veeam VBR
 
-<!-- evidence: executed -->
 
 Replicate Hyper-V VMs from eu-de to a host in eu-es with Veeam VBR, fail over with a new address, fail back, and read the recovery times that were measured.
 
@@ -15,7 +14,7 @@ By the end of this chapter you will have:
 
 ![In the region eu-de, the VBR server runs the job vbr-hv-repl-dr, and the cluster S2D-BM-CLUSTER holds the VMs vbr-hv-win01-fb and vbr-hv-clu-lin01. A transit gateway connects the region to eu-es. In eu-es the DR host POC-S2D-BM-DR01 holds the replicas vbr-hv-win01-fb_dr, which has the address 10.10.50.5 after failover, and vbr-hv-clu-lin01_dr, which failed over with a re-IP warning. A VPC VLAN interface carries the address of the Windows replica. Arrows show replication, failover and failback with their times.](images/37/second-region-replication.drawio.svg)
 
-The diagram shows the design. Callout 1 is the replication from the cluster to the DR host (steps 1 and 2). Callout 2 is the failover of the replica in `eu-es` (steps 3 to 5). Callout 3 is the failback to the original VM (step 6). The Windows replica ended with `Success` and the Linux replica ended with `Warning`. [Download the editable diagram](images/37/second-region-replication.drawio.svg). <!-- ev: diagram -->
+The diagram shows the design. Callout 1 is the replication from the cluster to the DR host (steps 1 and 2). Callout 2 is the failover of the replica in `eu-es` (steps 3 to 5). Callout 3 is the failback to the original VM (step 6). The Windows replica ended with `Success` and the Linux replica ended with `Warning`. [Download the editable diagram](images/37/second-region-replication.drawio.svg). 
 
 ## Before you begin
 
@@ -50,7 +49,7 @@ $c = Get-VBRCredentials | ? Name -eq 'POC-S2D-BM\Administrator'
 Add-VBRHvHost -Name 'POC-S2D-BM-DR01.poc-s2d-bm.local' -Credentials $c -Description '<description>'
 ```
 
-Before the command, the VBR server reached `10.10.50.4` on TCP 445 and 135. VBR added the host in 251 seconds as `Microsoft Windows Server 2025 Datacenter`. The command printed `Failed to discover available updates` and `Server has been saved with warnings, missing updates`. <!-- ev: dr-host -->
+Before the command, the VBR server reached `10.10.50.4` on TCP 445 and 135. VBR added the host in 251 seconds as `Microsoft Windows Server 2025 Datacenter`. The command printed `Failed to discover available updates` and `Server has been saved with warnings, missing updates`. 
 
 ## Step 2: Create the replica job with two re-IP rules
 
@@ -64,9 +63,9 @@ Set-VBRHvReplicaJob -Job $j -EnableReIp -ReIpRule $r1,$r2
 Start-VBRJob -Job $j
 ```
 
-`$vms` holds `vbr-hv-win01-fb` and `vbr-hv-clu-lin01`, and `$dr` is the host from step 1. The job showed `UseReIP: True` and both rules. The first run ended with `Success` in 4 minutes 52 seconds. The Linux VM (6.5 GB used) took 2 minutes 41 seconds and the Windows VM (23.6 GB used) 4 minutes 15 seconds. The bottleneck was `Network` for both. <!-- ev: dr-job -->
+`$vms` holds `vbr-hv-win01-fb` and `vbr-hv-clu-lin01`, and `$dr` is the host from step 1. The job showed `UseReIP: True` and both rules. The first run ended with `Success` in 4 minutes 52 seconds. The Linux VM (6.5 GB used) took 2 minutes 41 seconds and the Windows VM (23.6 GB used) 4 minutes 15 seconds. The bottleneck was `Network` for both. 
 
-A replica job can also build its replicas from backups in a repository instead of reading the full VM from the source, with the parameter `-RepositorySeed` of `Add-VBRHvReplicaJob`. In a separate test in one region, a two-VM job with seeding built the replicas of a 45 GB and a 50 GB VM in 3 minutes 52 seconds and 8 minutes 19 seconds, and the first pass from the running VMs then sent only changes. <!-- ev: dr-seed -->
+A replica job can also build its replicas from backups in a repository instead of reading the full VM from the source, with the parameter `-RepositorySeed` of `Add-VBRHvReplicaJob`. In a separate test in one region, a two-VM job with seeding built the replicas of a 45 GB and a 50 GB VM in 3 minutes 52 seconds and 8 minutes 19 seconds, and the first pass from the running VMs then sent only changes. 
 
 ## Step 3: Fail over in the second region
 
@@ -76,7 +75,7 @@ $rp = Get-VBRRestorePoint -Backup $r | ? Name -eq 'vbr-hv-win01-fb' | Sort Creat
 Start-VBRHvReplicaFailover -RestorePoint $rp -Reason '<reason>'
 ```
 
-The Windows failover ended with `Success` in 57 seconds. Its log shows `Applied re-IP rule [10.10.1.34]: 10.10.1.34 was changed to 10.10.50.5 (Microsoft Hyper-V Network Adapter)`. The Linux failover ended with `Warning` at `Applying re-IP rules`, because re-IP applies to Windows guests, and the replica started. The source VMs kept running, because the failover was unplanned and VBR did not contact them. <!-- ev: dr-fo -->
+The Windows failover ended with `Success` in 57 seconds. Its log shows `Applied re-IP rule [10.10.1.34]: 10.10.1.34 was changed to 10.10.50.5 (Microsoft Hyper-V Network Adapter)`. The Linux failover ended with `Warning` at `Applying re-IP rules`, because re-IP applies to Windows guests, and the replica started. The source VMs kept running, because the failover was unplanned and VBR did not contact them. 
 
 ![Restore session vbr-hv-win01-fb, Failover, Success: Applying re-IP rules, Applied re-IP rule 10.10.1.34 was changed to 10.10.50.5, Powering on replica VM](images/37/76-hyper-v-dr-failover-reip.png)
 
@@ -94,7 +93,7 @@ Set-VMNetworkAdapterVlan -VMNetworkAdapter $a -Access -VlanId 100
 Start-VM -Name vbr-hv-win01-fb_dr
 ```
 
-Eleven seconds after the start, the adapter reported `10.10.50.5` with the new MAC. <!-- ev: dr-mac -->
+Eleven seconds after the start, the adapter reported `10.10.50.5` with the new MAC. 
 
 ## Step 5: Reach the replica from the VBR server
 
@@ -103,7 +102,7 @@ ping.exe -n 4 10.10.50.5
 Test-NetConnection 10.10.50.5 -Port 445
 ```
 
-All four pings were answered in 30 ms, and TCP 445 was open. <!-- ev: dr-reach -->
+All four pings were answered in 30 ms, and TCP 445 was open. 
 
 ## Step 6: Fail back to the original VM and commit
 
@@ -112,7 +111,7 @@ Start-VBRHvReplicaFailback -RestorePoint $rp -PowerOn -Reason '<reason>'
 Start-VBRHvReplicaFailback -RestorePoint $rp -Complete
 ```
 
-The failback ended with `Success` in 2 minutes 9 seconds. It compared and synced both disks across the regions, powered the replica off, and logged `Applying re-IP rules` and `Microsoft Hyper-V Network Adapter updated: 10.10.1.34`. It then powered on `vbr-hv-win01-fb` on `s2d-bm-n2`. The commit ended with `Success` in 32 seconds and logged `No Veeam jobs need to be updated (failback to original location)`. The original VM kept its MAC and reported `10.10.1.34`. An undo of the Linux failover ended with `Success` in 22 seconds. <!-- ev: dr-fb -->
+The failback ended with `Success` in 2 minutes 9 seconds. It compared and synced both disks across the regions, powered the replica off, and logged `Applying re-IP rules` and `Microsoft Hyper-V Network Adapter updated: 10.10.1.34`. It then powered on `vbr-hv-win01-fb` on `s2d-bm-n2`. The commit ended with `Success` in 32 seconds and logged `No Veeam jobs need to be updated (failback to original location)`. The original VM kept its MAC and reported `10.10.1.34`. An undo of the Linux failover ended with `Success` in 22 seconds. 
 
 ![Restore session vbr-hv-win01-fb, Failback, Success: Applying re-IP rules, Microsoft Hyper-V Network Adapter updated: 10.10.1.34, Powering on replica VM vbr-hv-win01-fb on host s2d-bm-n2](images/37/76-hyper-v-dr-failback.png)
 
@@ -132,7 +131,7 @@ $fp = Add-VBRFailoverPlan -Name vbr-hv-fp -FailoverPlanObject $o1,$o2 -Descripti
 Start-VBRFailoverPlan -FailoverPlan $fp -Wait
 ```
 
-Here `$rp` is the latest restore point of the Windows replica `vbr-hv-win01` from the job `vbr-hv-repl-win`, and `$pl` is the latest restore point of the Linux replica from the job `vbr-hv-repl`. The plan ended with `Success` in 1 minute 41 seconds (12:53:25 to 12:55:06 UTC). Its log shows `Processing VM: vbr-hv-clu-lin01`, `Waiting 60 sec before the next VM`, `Processing VM: vbr-hv-win01` and `Failover plan executed, 2 VMs processed. Successes: 2`. `Undo-VBRFailoverPlan -FailoverPlan $fp -Wait` returned after 47 seconds and powered both replicas off. The plan's sessions are in **History > Restore > Failover Plan**. `Get-VBRRestoreSession` does not return them. <!-- ev: dr-plan -->
+Here `$rp` is the latest restore point of the Windows replica `vbr-hv-win01` from the job `vbr-hv-repl-win`, and `$pl` is the latest restore point of the Linux replica from the job `vbr-hv-repl`. The plan ended with `Success` in 1 minute 41 seconds (12:53:25 to 12:55:06 UTC). Its log shows `Processing VM: vbr-hv-clu-lin01`, `Waiting 60 sec before the next VM`, `Processing VM: vbr-hv-win01` and `Failover plan executed, 2 VMs processed. Successes: 2`. `Undo-VBRFailoverPlan -FailoverPlan $fp -Wait` returned after 47 seconds and powered both replicas off. The plan's sessions are in **History > Restore > Failover Plan**. `Get-VBRRestoreSession` does not return them. 
 
 ## Step 8: Make a failover permanent
 
@@ -144,7 +143,7 @@ $rp = Get-VBRRestorePoint -Backup $r | ? Name -eq 'vbr-hv-lin01' | Sort Creation
 Start-VBRHvReplicaFailover -RestorePoint $rp -Definite -Reason '<reason>'
 ```
 
-The command returned after 22 seconds. The log shows `Starting permanent failover`, `Adding original VM vbr-hv-lin01 to exclude list of the replication job` and `Permanent failover completed`. The replica `vbr-hv-lin01_multi` kept running with no replica checkpoints, VBR listed no restore points for `vbr-hv-lin01` in the replica, and the job listed `vbr-hv-lin01` as excluded. No failback is possible afterwards. <!-- ev: dr-perm -->
+The command returned after 22 seconds. The log shows `Starting permanent failover`, `Adding original VM vbr-hv-lin01 to exclude list of the replication job` and `Permanent failover completed`. The replica `vbr-hv-lin01_multi` kept running with no replica checkpoints, VBR listed no restore points for `vbr-hv-lin01` in the replica, and the job listed `vbr-hv-lin01` as excluded. No failback is possible afterwards. 
 
 ![Restore session vbr-hv-lin01, Permanent Failover, Success: Adding original VM vbr-hv-lin01 to exclude list of the replication job](images/37/75-hyper-v-permanent-failover.png)
 
@@ -167,21 +166,21 @@ The table lists the times that each step took. Rows 1 to 5 ran across `eu-de` an
 
 Caption: Times of the replication and recovery steps.
 
-In the planned failover of row 6, the source went off at 00:28:34 and the replica came up at 00:31:01 UTC, a gap of about 2.5 minutes with no VM running. The second incremental pass ran in that gap. <!-- ev: dr-times -->
+In the planned failover of row 6, the source went off at 00:28:34 and the replica came up at 00:31:01 UTC, a gap of about 2.5 minutes with no VM running. The second incremental pass ran in that gap. 
 
 ![Log of the planned failover: incremental pass, power off of the source, second incremental pass, replica powered on](images/37/55-hyper-v-planned-failover-log.png)
 
 The times in the table are components of the recovery time. A recovery time for a region loss adds the time to decide to fail over, and the time for clients to reach the new address. DNS records for the VM were not changed in these runs, so clients that use a name still resolved the `eu-de` address.
 
-The age of the data in a replica, the RPO, depends on the time since the last completed replication pass. An unplanned failover starts the replica from its latest restore point and does not contact the source, so the data is as old as that restore point. A planned failover runs one more pass before it powers off the source, so changes made before the power-off are included. Row 10 measured the data age of a replication pass in one region. A file was written in the guest at 19:38:53 UTC. The incremental run started at 19:39:20, took its crash-consistent checkpoint, the restore point, at 19:39:48, and ended with `Success` at 19:41:39. The restore point therefore held the change 55 seconds after it was made, and the pass ended 2 min 46 s after the change. The first full run of the same job took 12 minutes. No schedule ran, and no failover read the marker on the replica, so the figures give the age of one pass and not an RPO across regions. <!-- ev: dr-rpo-same-site -->
+The age of the data in a replica, the RPO, depends on the time since the last completed replication pass. An unplanned failover starts the replica from its latest restore point and does not contact the source, so the data is as old as that restore point. A planned failover runs one more pass before it powers off the source, so changes made before the power-off are included. Row 10 measured the data age of a replication pass in one region. A file was written in the guest at 19:38:53 UTC. The incremental run started at 19:39:20, took its crash-consistent checkpoint, the restore point, at 19:39:48, and ended with `Success` at 19:41:39. The restore point therefore held the change 55 seconds after it was made, and the pass ended 2 min 46 s after the change. The first full run of the same job took 12 minutes. No schedule ran, and no failover read the marker on the replica, so the figures give the age of one pass and not an RPO across regions. 
 
 ## Other results
 
-**Re-IP wrote the address but the replica did not use it, when the adapter was not connected.** On a replica of a VM whose adapter was not connected to a switch, VBR wrote the new address to the registry key of the source adapter. Windows in the replica saw the adapter as a new device on DHCP, so the replica had no static address, although the log said `Applied re-IP rule`. In the cross-region run of step 4, after the MAC change, the replica reported the new address. <!-- ev: dr-reip-guest -->
+**Re-IP wrote the address but the replica did not use it, when the adapter was not connected.** On a replica of a VM whose adapter was not connected to a switch, VBR wrote the new address to the registry key of the source adapter. Windows in the replica saw the adapter as a new device on DHCP, so the replica had no static address, although the log said `Applied re-IP rule`. In the cross-region run of step 4, after the MAC change, the replica reported the new address. 
 
-**Several re-IP rules.** `Set-VBRHvReplicaJob -ReIpRule` adds rules and repeats the rules already in the job: after repeated calls the list held 168 rules, with three different ones. With several rules, the failover log named only the rule that matched the VM, and when two rules matched one address, the first was applied. A re-IP rule is IPv4 only. <!-- ev: dr-reip-rules -->
+**Several re-IP rules.** `Set-VBRHvReplicaJob -ReIpRule` adds rules and repeats the rules already in the job: after repeated calls the list held 168 rules, with three different ones. With several rules, the failover log named only the rule that matched the VM, and when two rules matched one address, the first was applied. A re-IP rule is IPv4 only. 
 
-**Test mode of a failover plan.** `Start-VBRFailoverPlan -Test -Wait` on a plan with one Hyper-V replica had not returned after 60 minutes, and VBR created no session. <!-- ev: dr-plan-test -->
+**Test mode of a failover plan.** `Start-VBRFailoverPlan -Test -Wait` on a plan with one Hyper-V replica had not returned after 60 minutes, and VBR created no session. 
 
 ## If it fails
 
@@ -199,5 +198,5 @@ Next: [Move a VM from vSphere to Hyper-V with Veeam](38-move-a-vm-from-vsphere-t
 
 ## Where these come from
 
-- Lab record: [replication](https://github.com/neil1taylor/vbr_13_1/blob/main/evidence/55-hyper-v-replication.md), [failover plan](https://github.com/neil1taylor/vbr_13_1/blob/main/evidence/60-hyper-v-failover-plan.md), [replica seeding](https://github.com/neil1taylor/vbr_13_1/blob/main/evidence/74-hyper-v-replica-seeding.md), [permanent failover and failback](https://github.com/neil1taylor/vbr_13_1/blob/main/evidence/75-hyper-v-permanent-failover-failback.md) and [DR in a second region](https://github.com/neil1taylor/vbr_13_1/blob/main/evidence/76-hyper-v-dr-second-region.md), in the repository `neil1taylor/vbr_13_1`.
+- Lab record: [replication](https://github.com/commsology/veeam-vbr-13-1/blob/main/evidence/55-hyper-v-replication.md), [failover plan](https://github.com/commsology/veeam-vbr-13-1/blob/main/evidence/60-hyper-v-failover-plan.md), [replica seeding](https://github.com/commsology/veeam-vbr-13-1/blob/main/evidence/74-hyper-v-replica-seeding.md), [permanent failover and failback](https://github.com/commsology/veeam-vbr-13-1/blob/main/evidence/75-hyper-v-permanent-failover-failback.md) and [DR in a second region](https://github.com/commsology/veeam-vbr-13-1/blob/main/evidence/76-hyper-v-dr-second-region.md), in the repository `commsology/veeam-vbr-13-1`.
 - No Veeam documentation page is cited. The commands and results are from the lab run.

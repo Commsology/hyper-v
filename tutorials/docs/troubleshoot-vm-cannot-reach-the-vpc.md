@@ -1,6 +1,5 @@
 # Why can't a Hyper-V VM reach the VPC after a move?
 
-<!-- evidence: executed -->
 
 A VM on a per-VM VLAN interface shows a 169.254 address and cannot reach the VPC after it moves to another node. This page gives the cause and fix.
 
@@ -24,11 +23,11 @@ The VM's network adapter reports an automatic private address instead of the add
 (Get-VMNetworkAdapter -VMName poc-s2d-bm-vm-02 -ComputerName POC-S2D-BM-N3).IPAddresses
 ```
 
-The output on the lab cluster showed `169.254.14.93` and an IPv6 link-local address, and no `10.10.1.20`. A ping to `10.10.1.20` from node 1 returned `False`. <!-- ev: symptom -->
+The output on the lab cluster showed `169.254.14.93` and an IPv6 link-local address, and no `10.10.1.20`. A ping to `10.10.1.20` from node 1 returned `False`. 
 
 ## Why it's happening
 
-A VPC VLAN interface belongs to one bare metal server and one zone ([Networking overview for Bare Metal Servers on VPC](https://cloud.ibm.com/docs/vpc?topic=vpc-bare-metal-servers-network)). The interface `poc-s2d-bm-vm-02-nic` for this VM is on node 1, `poc-s2d-bm-spike-02` in `eu-de-2`, and the VM was running on node 3 in `eu-de-3`. `ibmcloud is bare-metal-server-network-interfaces <server>` lists the interfaces of a server with their VLAN, MAC address and address. A VM on a node in another zone gets no address from the interface (`HV-VMN-REQD-002`). <!-- ev: cause -->
+A VPC VLAN interface belongs to one bare metal server and one zone ([Networking overview for Bare Metal Servers on VPC](https://cloud.ibm.com/docs/vpc?topic=vpc-bare-metal-servers-network)). The interface `poc-s2d-bm-vm-02-nic` for this VM is on node 1, `poc-s2d-bm-spike-02` in `eu-de-2`, and the VM was running on node 3 in `eu-de-3`. `ibmcloud is bare-metal-server-network-interfaces <server>` lists the interfaces of a server with their VLAN, MAC address and address. A VM on a node in another zone gets no address from the interface (`HV-VMN-REQD-002`). 
 
 ## How to fix it
 
@@ -48,7 +47,7 @@ A VPC VLAN interface belongs to one bare metal server and one zone ([Networking 
 
 4. Read the addresses again. The output shows `10.10.1.20`, and a ping to it returns `True`.
 
-On the lab cluster the VM had no VPC address for 7 minutes after the move, and had `10.10.1.20` 10 seconds after the adapter was reconnected. <!-- ev: fix --> The VLAN ID and the switch of the adapter were unchanged by the reconnect. After the move, `poc-s2d-bm-vm-02` stays on node 1; the cluster's node fairness can move it again (`HV-CMP-REQD-008`).
+On the lab cluster the VM had no VPC address for 7 minutes after the move, and had `10.10.1.20` 10 seconds after the adapter was reconnected.  The VLAN ID and the switch of the adapter were unchanged by the reconnect. After the move, `poc-s2d-bm-vm-02` stays on node 1; the cluster's node fairness can move it again (`HV-CMP-REQD-008`).
 
 ## Next steps
 

@@ -1,6 +1,5 @@
 # Create an Active Directory domain controller on a VPC VSI
 
-<!-- evidence: executed -->
 
 Create a Windows Server VSI in eu-de-2, promote it to the domain controller of the poc-s2d-bm.local domain, and check that Active Directory and DNS answer.
 
@@ -18,7 +17,6 @@ This chapter does not join the nodes to the domain. Chapter 14 does.
 ![The VSI s2d-bm-dc at 10.10.1.6 in eu-de-2 runs the Active Directory Domain Services and DNS roles for the domain poc-s2d-bm.local; the two nodes join the domain in chapter 14.](images/13/domain-controller.drawio.svg)
 
 The diagram shows the domain controller in the subnet of node 1. Callout 1 is the order of the VSI with the Standard image and the metadata service on (step 1). Callout 2 is the Windows Server 2025 Standard edition that you read after logging in (step 2). Callout 3 is the installation of the Active Directory Domain Services and DNS roles (step 3). Callout 4 is the forest and domain `poc-s2d-bm.local` created by the promotion (step 4). Callout 5 is the check of the domain and the domain controller after the restart (step 5). Callout 6 is the DNS zones that the promotion creates (step 6). The dashed boxes are the two nodes and the witness share that chapter 14 adds. [Download the editable diagram](images/13/domain-controller.drawio.svg).
-<!-- ev: diagram -->
 
 ## Before you begin
 
@@ -57,7 +55,6 @@ Listing instances in resource group poc-s2d-bm-rg and region eu-de under account
 ID          Name        Status    Reserved IP   Floating IP   Profile    Image                                            VPC              Zone      Confidential Compute Mode
 <dc-id>     s2d-bm-dc   running   10.10.1.6     -             bx2-4x16   ibm-windows-server-2025-full-standard-amd64-19   poc-s2d-bm-vpc   eu-de-2   disabled
 ```
-<!-- ev: dc-order -->
 
 The output shows `s2d-bm-dc` with the status `running` and the address `10.10.1.6`. The address is the next free one in the subnet after node 1 (`10.10.1.4`) and a failed order of node 2 (`10.10.1.5`), which is why your address can differ. Windows runs the user-data after the status changes to `running`. In the run, WinRM on the domain controller answered about 10 minutes after the order. The **Overview** page of the VSI in the console shows the same facts. Look at the status, the `Location` and the `Virtual private cloud` fields, then at the image and the profile.
 
@@ -78,7 +75,6 @@ ssh -i "$HOME/.ssh/hyperv-lab" -o IdentitiesOnly=yes Administrator@10.10.1.6 \
 s2d-bm-dc
 ServerStandard
 ```
-<!-- ev: dc-login -->
 
 The output shows the computer name `s2d-bm-dc` and the edition `ServerStandard`. Run the rest of this chapter in that SSH session, on the domain controller.
 
@@ -97,7 +93,6 @@ computer. If the IP address changes, clients might not be able to contact this s
 configure a static IP address on this computer before installing DNS Server.
 True
 ```
-<!-- ev: roles -->
 
 The output ends with `True`, which is the `Success` value. The warning says that the server has no static address setting inside Windows. The lab continued with the warning, and the address stayed `10.10.1.6`.
 
@@ -134,7 +129,6 @@ infrastructure, you should manually create a delegation to this DNS server in th
 ensure reliable name resolution from outside the domain "poc-s2d-bm.local". Otherwise, no action
 is required.
 ```
-<!-- ev: promote -->
 
 The output shows two warnings. The first is the static address warning from step 3. The second says that no parent DNS zone exists, which is true for a private `.local` domain, and the text says that no action is required.
 
@@ -150,7 +144,6 @@ Restart-Computer -Force
 Read from remote host 10.10.1.6: Connection reset by peer
 client_loop: send disconnect: Broken pipe
 ```
-<!-- ev: restart -->
 
 The output shows that the connection closed. The server is back after a few minutes. Log in again with the same key command from step 2, and check the domain controller:
 
@@ -170,7 +163,6 @@ IPv4Address     : 10.10.1.6
 Site            : Default-First-Site-Name
 IsGlobalCatalog : True
 ```
-<!-- ev: ad-check -->
 
 The output shows the domain `poc-s2d-bm.local`, the NetBIOS name `POC-S2D-BM`, the domain mode `Windows2025Domain` and one domain controller, `S2D-BM-DC`, at `10.10.1.6`. If `Get-ADDomain` reports that the directory is not available, wait and run it again; the service needs time after the restart. From now on the local `Administrator` account is the domain account `POC-S2D-BM\Administrator`. The key login and the password stayed the same in the run.
 
@@ -191,7 +183,6 @@ _msdcs.poc-s2d-bm.local Primary            True
 255.in-addr.arpa        Primary           False
 poc-s2d-bm.local        Primary            True
 ```
-<!-- ev: dns-zones -->
 
 The output lists the zones `poc-s2d-bm.local` and `_msdcs.poc-s2d-bm.local`, both integrated with Active Directory. Chapter 14 points the nodes at `10.10.1.6` for DNS.
 
@@ -203,7 +194,7 @@ The output lists the zones `poc-s2d-bm.local` and `_msdcs.poc-s2d-bm.local`, bot
 
 ## Next steps
 
-IBM's page says that, except for instances on dedicated hosts, billing for a VSI is suspended when it is powered off, and that persistent storage continues to be billed. The teardown chapter of the series is not yet published.
+IBM's page says that, except for instances on dedicated hosts, billing for a VSI is suspended when it is powered off, and that persistent storage continues to be billed. [Chapter 90](90-remove-the-hyper-v-lab-and-stop-the-bills.md) removes the domain controller with the rest of the lab.
 
 Next: [Join the nodes and create a Windows failover cluster](14-join-the-nodes-and-create-a-failover-cluster.md).
 

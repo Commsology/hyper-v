@@ -1,6 +1,5 @@
 # Send Hyper-V host metrics to IBM Cloud Monitoring
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-12-01 -->
 
 Send CPU, memory, disk, network and service metrics from the three Hyper-V nodes to an IBM Cloud Monitoring instance, then add a dashboard and two alerts.
 
@@ -15,7 +14,7 @@ Chapter 29 reads cluster health and sends event logs to IBM Cloud Logs. This cha
 
 ![Each of the three nodes runs the Windows exporter, which the Prometheus agent reads every 60 seconds. The agent sends the metrics through the public gateway of the node's subnet to the Prometheus remote write endpoint of the Monitoring instance. The instance holds a dashboard and two alerts.](images/40/host-metrics-to-monitoring.drawio.svg)
 
-The diagram shows the data path. Callouts 1, 2 and 3 are the nodes. On each node the Windows exporter publishes metrics on port 9182 and the Prometheus agent reads them every 60 seconds and sends them over HTTPS on port 443. The node subnets have public gateways, so the traffic leaves through the gateway to the public ingest endpoint of the instance. The instance keeps the metrics, draws the dashboard from them and evaluates the alerts. [Download the editable diagram](images/40/host-metrics-to-monitoring.drawio.svg). <!-- ev: diagram -->
+The diagram shows the data path. Callouts 1, 2 and 3 are the nodes. On each node the Windows exporter publishes metrics on port 9182 and the Prometheus agent reads them every 60 seconds and sends them over HTTPS on port 443. The node subnets have public gateways, so the traffic leaves through the gateway to the public ingest endpoint of the instance. The instance keeps the metrics, draws the dashboard from them and evaluates the alerts. [Download the editable diagram](images/40/host-metrics-to-monitoring.drawio.svg). 
 
 ## Before you begin
 
@@ -43,7 +42,7 @@ ibmcloud resource service-instance-create hyperv-monitoring sysdig-monitor gradu
 ibmcloud resource service-instance hyperv-monitoring --output json | jq -r '.[0].state, .[0].guid'
 ```
 
-The catalog lists the plans `graduated-tier`, `graduated-tier-sysdig-secure-plus-monitor` and `lite`. The instance state was `active`. Note the GUID: later requests send it in the `IBMInstanceID` header. <!-- ev: instance -->
+The catalog lists the plans `graduated-tier`, `graduated-tier-sysdig-secure-plus-monitor` and `lite`. The instance state was `active`. Note the GUID: later requests send it in the `IBMInstanceID` header. 
 
 ## Step 2: Get the Monitor API token
 
@@ -56,7 +55,7 @@ curl -s https://eu-de.monitoring.cloud.ibm.com/api/token \
 wc -c monitor-token.txt
 ```
 
-The response field `token.key` held a 36-character token. Keep it in the file `monitor-token.txt` and never print it. IBM states the requirement on the [remote write](https://cloud.ibm.com/docs/monitoring?topic=monitoring-prometheus_remote_write) page and the [Windows](https://cloud.ibm.com/docs/monitoring?topic=monitoring-agent_windows) page. <!-- ev: token -->
+The response field `token.key` held a 36-character token. Keep it in the file `monitor-token.txt` and never print it. IBM states the requirement on the [remote write](https://cloud.ibm.com/docs/monitoring?topic=monitoring-prometheus_remote_write) page and the [Windows](https://cloud.ibm.com/docs/monitoring?topic=monitoring-agent_windows) page. 
 
 ## Step 3: Download and check the installer
 
@@ -72,7 +71,7 @@ Get-AuthenticodeSignature C:\Windows\Temp\windows_exporter-1.9.0-x64.msi | Forma
 Test-NetConnection ingest.prws.eu-de.monitoring.cloud.ibm.com -Port 443
 ```
 
-The file is 76,210,176 bytes. The SHA-256 hash is `52814b812f09a30b9d250e252822231834DDC24B1D393D517C4D3E9A9A75FE8E`; the Mac prints it in lower case and the node in capitals, and they match. The signature status was `Valid` and the signer `CN=Sysdig, O=Sysdig, San Francisco`. On each node `TcpTestSucceeded` was `True`. <!-- ev: installer -->
+The file is 76,210,176 bytes. The SHA-256 hash is `52814b812f09a30b9d250e252822231834DDC24B1D393D517C4D3E9A9A75FE8E`; the Mac prints it in lower case and the node in capitals, and they match. The signature status was `Valid` and the signer `CN=Sysdig, O=Sysdig, San Francisco`. On each node `TcpTestSucceeded` was `True`. 
 
 ## Step 4: Install the exporter and the agent on each node
 
@@ -87,7 +86,7 @@ Get-Service prometheus_agent,windows_exporter | Format-Table Name,Status,StartTy
 (Invoke-WebRequest http://localhost:9182/metrics -UseBasicParsing).Content.Split("`n").Count
 ```
 
-The install exited with 0 on each node. The services `prometheus_agent` and `windows_exporter` were `Running` with the start type `Automatic`, and the metrics page returned about 4,400 to 4,700 lines per node. The agent configuration is in `C:\Program Files\windows_exporter\prometheus.yml`: the remote write URL, the bearer token, a relabel rule that sets `instance` to the computer name, a scrape interval of 60 seconds and the label `domain` with the value `poc-s2d-bm.local`. To replace a token, edit `bearer_token:` in that file and run `Restart-Service prometheus_agent`. <!-- ev: install -->
+The install exited with 0 on each node. The services `prometheus_agent` and `windows_exporter` were `Running` with the start type `Automatic`, and the metrics page returned about 4,400 to 4,700 lines per node. The agent configuration is in `C:\Program Files\windows_exporter\prometheus.yml`: the remote write URL, the bearer token, a relabel rule that sets `instance` to the computer name, a scrape interval of 60 seconds and the label `domain` with the value `poc-s2d-bm.local`. To replace a token, edit `bearer_token:` in that file and run `Restart-Service prometheus_agent`. 
 
 ## Step 5: Check that the data arrives
 
@@ -99,7 +98,7 @@ curl -s -G https://eu-de.monitoring.cloud.ibm.com/prometheus/api/v1/query \
   --data-urlencode 'query=count by (instance) ({__name__=~"windows_.+"})' | jq -c '.data.result[] | [.metric.instance, .value[1]]'
 ```
 
-The query returned three instances: `POC-S2D-BM-SPIK` with 4,374 series, `S2D-BM-N2` with 4,390 and `POC-S2D-BM-N3` with 4,117. After the token was replaced, node 1 sent 8,855 samples in 100 seconds with none failed, node 2 sent 4,443 and node 3 sent 8,342. The metric names used in this chapter are `windows_cpu_time_total`, `windows_memory_physical_free_bytes`, `windows_memory_physical_total_bytes`, `windows_logical_disk_free_bytes`, `windows_logical_disk_size_bytes`, `windows_net_bytes_received_total` and `windows_service_state`. <!-- ev: data -->
+The query returned three instances: `POC-S2D-BM-SPIK` with 4,374 series, `S2D-BM-N2` with 4,390 and `POC-S2D-BM-N3` with 4,117. After the token was replaced, node 1 sent 8,855 samples in 100 seconds with none failed, node 2 sent 4,443 and node 3 sent 8,342. The metric names used in this chapter are `windows_cpu_time_total`, `windows_memory_physical_free_bytes`, `windows_memory_physical_total_bytes`, `windows_logical_disk_free_bytes`, `windows_logical_disk_size_bytes`, `windows_net_bytes_received_total` and `windows_service_state`. 
 
 ## Step 6: Create the dashboard
 
@@ -111,7 +110,7 @@ curl -s -X POST https://eu-de.monitoring.cloud.ibm.com/api/v3/dashboards \
   --data @hyper-v-s2d-bm-poc/monitoring/dashboard-create.json | jq '.dashboard.name'
 ```
 
-The dashboard appears under My Dashboards. The API rejected the first bodies one after the other with these messages: "legendConfiguration cannot be null", "axesConfiguration cannot be null", "Unit cannot be set to 'auto'" and "New dashboard can't have version id". A unit such as `number` or `%` is accepted; the unit `byte rate` was rejected. The file in the repository holds the accepted body. <!-- ev: dashboard -->
+The dashboard appears under My Dashboards. The API rejected the first bodies one after the other with these messages: "legendConfiguration cannot be null", "axesConfiguration cannot be null", "Unit cannot be set to 'auto'" and "New dashboard can't have version id". A unit such as `number` or `%` is accepted; the unit `byte rate` was rejected. The file in the repository holds the accepted body. 
 
 ![The dashboard Hyper-V cluster hosts in IBM Cloud Monitoring, Frankfurt, with four panels. CPU used by node shows 0.96, 0.82 and 0.54 percent for nodes 1, 2 and 3. Memory used shows 8.18, 11.19 and 4.99 percent. Free space on C: shows 87.12, 86.94 and 86.83 percent. Network received shows 0.10, 0.10 and 0.03 MB per second.](images/40/console-monitoring-dashboard.png)
 
@@ -129,7 +128,7 @@ for f in alert-services alert-volume; do
 done
 ```
 
-The alert "Hyper-V host: cluster, Hyper-V or time service stopped" uses the PromQL condition `windows_service_state{state="running",name=~"(?i)ClusSvc|vmms|W32Time"} == 0`, severity 2 (medium) and a condition time of 60 seconds. It got the id 1245375. The alert "Hyper-V host: volume low on free space" is true when free space is under 10 percent for 5 minutes, has severity 4 and got the id 1245376. No notification channel was attached to either, so an alert shows as an event in the console only. <!-- ev: alerts -->
+The alert "Hyper-V host: cluster, Hyper-V or time service stopped" uses the PromQL condition `windows_service_state{state="running",name=~"(?i)ClusSvc|vmms|W32Time"} == 0`, severity 2 (medium) and a condition time of 60 seconds. It got the id 1245375. The alert "Hyper-V host: volume low on free space" is true when free space is under 10 percent for 5 minutes, has severity 4 and got the id 1245376. No notification channel was attached to either, so an alert shows as an event in the console only. 
 
 ## Step 8: Fire the service alert
 
@@ -152,15 +151,15 @@ w32tm /resync /force
 w32tm /query /status
 ```
 
-The service was stopped at 04:11 on the clock of node 3, which is 10:11 on the console. The query returned one series: `POC-S2D-BM-N3`, `W32Time`, value 0. The event "Hyper-V host: cluster, Hyper-V or time service stopped is Triggered" appeared at 10:13 and was `Resolved` after 5 minutes, when the service was started. Look at the `Source` line in the `w32tm` output. In the lab, a few seconds after the restart the node showed `Local CMOS Clock` at stratum 0. After `w32tm /resync /force` it showed stratum 3 from an IBM NTP address. The second alert was created and did not fire. <!-- ev: alert-test -->
+The service was stopped at 04:11 on the clock of node 3, which is 10:11 on the console. The query returned one series: `POC-S2D-BM-N3`, `W32Time`, value 0. The event "Hyper-V host: cluster, Hyper-V or time service stopped is Triggered" appeared at 10:13 and was `Resolved` after 5 minutes, when the service was started. Look at the `Source` line in the `w32tm` output. In the lab, a few seconds after the restart the node showed `Local CMOS Clock` at stratum 0. After `w32tm /resync /force` it showed stratum 3 from an IBM NTP address. The second alert was created and did not fire. 
 
 ![The Events page of IBM Cloud Monitoring shows one event, Hyper-V host: cluster, Hyper-V or time service stopped is Triggered, at 10:13:00 AM. The status is Resolved and it fired for 5 minutes. The labels include running true, prometheus_remote_write, poc-s2d-bm.local, POC-S2D-BM-N3, windows_exporter and W32Time.](images/40/console-monitoring-alert-event.png)
 
 ## What did not work
 
-- **Cluster performance history did not start.** `Start-ClusterPerformanceHistory` printed "Starting cluster performance history using auto-provisioning" and created no volume. `Get-ClusterPerformanceHistory` and its alias `Get-ClusterPerf` failed with "Cluster performance history is not running. Run 'Start-ClusterPerformanceHistory' and try again." A volume named `ClusterPerformanceHistory` (ReFS, about 30 GB, three-way mirror) was created by hand with `New-Volume`. Then `Start-ClusterPerformanceHistory -ClusterDiskResource` with that volume, a restart of the `Health` resource and a move of its group to node 1 did not start it. The diagnostic log of the Health service showed, for each Health provider, "failed to process added configuration setting System.PerformanceHistory.AutoProvision.Enabled due to 0x80070032". The code 0x80070032 is `ERROR_NOT_SUPPORTED`. The storage health setting `System.PerformanceHistory.AutoProvision.Enabled` was `True`. Microsoft states that collection starts automatically after Storage Spaces Direct is enabled and lists no fix for this error ([Performance history for Storage Spaces Direct](https://learn.microsoft.com/en-us/windows-server/storage/storage-spaces/performance-history)). The cause was not found. This chapter therefore takes history from the exporter metrics, and cluster performance history was not available. <!-- ev: perf-history -->
-- **The access key of the service key was rejected for remote write.** The agent on node 1 reported 31,002 failed samples out of 31,002 and no retries. The Monitor API token worked. <!-- ev: token -->
-- **The first install used the collector `cs`.** The services were installed, but `windows_exporter` stayed stopped, and the application event log held "couldn't enable collectors ... unknown collector cs". Exporter 1.9.0 has no `cs` collector. A first memory panel with `windows_os_physical_memory_free_bytes` and `windows_cs_physical_memory_bytes` showed "No Data" for the same reason. The panel uses `windows_memory_physical_free_bytes` and `windows_memory_physical_total_bytes`. <!-- ev: install -->
+- **Cluster performance history did not start.** `Start-ClusterPerformanceHistory` printed "Starting cluster performance history using auto-provisioning" and created no volume. `Get-ClusterPerformanceHistory` and its alias `Get-ClusterPerf` failed with "Cluster performance history is not running. Run 'Start-ClusterPerformanceHistory' and try again." A volume named `ClusterPerformanceHistory` (ReFS, about 30 GB, three-way mirror) was created by hand with `New-Volume`. Then `Start-ClusterPerformanceHistory -ClusterDiskResource` with that volume, a restart of the `Health` resource and a move of its group to node 1 did not start it. The diagnostic log of the Health service showed, for each Health provider, "failed to process added configuration setting System.PerformanceHistory.AutoProvision.Enabled due to 0x80070032". The code 0x80070032 is `ERROR_NOT_SUPPORTED`. The storage health setting `System.PerformanceHistory.AutoProvision.Enabled` was `True`. Microsoft states that collection starts automatically after Storage Spaces Direct is enabled and lists no fix for this error ([Performance history for Storage Spaces Direct](https://learn.microsoft.com/en-us/windows-server/storage/storage-spaces/performance-history)). The cause was not found. This chapter therefore takes history from the exporter metrics, and cluster performance history was not available. 
+- **The access key of the service key was rejected for remote write.** The agent on node 1 reported 31,002 failed samples out of 31,002 and no retries. The Monitor API token worked. 
+- **The first install used the collector `cs`.** The services were installed, but `windows_exporter` stayed stopped, and the application event log held "couldn't enable collectors ... unknown collector cs". Exporter 1.9.0 has no `cs` collector. A first memory panel with `windows_os_physical_memory_free_bytes` and `windows_cs_physical_memory_bytes` showed "No Data" for the same reason. The panel uses `windows_memory_physical_free_bytes` and `windows_memory_physical_total_bytes`. 
 
 ## What to expect
 

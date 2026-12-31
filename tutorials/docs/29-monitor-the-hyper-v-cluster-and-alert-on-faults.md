@@ -1,6 +1,5 @@
 # Monitor a Hyper-V S2D cluster and alert on faults
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-11-28 -->
 
 Read S2D cluster health, raise a Windows event on a Health Service fault, and send the nodes' event logs to IBM Cloud Logs.
 
@@ -17,7 +16,6 @@ The script, the task and the agent stay in place after the chapter. The chapter 
 ![The Health Service raises faults; a scheduled task on each node runs a check script; the node that owns the Health resource writes Application events with the source HvMonitor; IBM Cloud Logs can receive those events.](images/29/monitoring.drawio.svg)
 
 The diagram shows the monitoring path. Callout 1 is the Health Service (steps 1 and 2). Callout 2 is the four checks of the script (step 4). Callout 3 is the scheduled task `HvMonitor`, which runs every 5 minutes on both nodes (step 5). Callout 4 is the rule that only the node that owns `Health` writes an event, and only when the list of open problems changes. Callout 5 is the Application log with the events 1001, 1002 and 1900. Callout 6 is the fault that steps 6 and 7 raise and clear. Callout 7 is the IBM Cloud Logs path that the last section describes. [Download the editable diagram](images/29/monitoring.drawio.svg).
-<!-- ev: diagram -->
 
 ## Before you begin
 
@@ -82,7 +80,6 @@ Count Name
 ----- ----
     9 Healthy, OK
 ```
-<!-- ev: healthy-state -->
 
 A healthy cluster showed both nodes `Up` with `Normal`, both shared volumes `Online`, and the storage subsystem, the pool and both virtual disks `Healthy` with `OK`. All 9 physical disks were `Healthy, OK`.
 
@@ -103,7 +100,6 @@ Name          JobState  PercentComplete
 Format Volume Completed             100
 Format Volume Completed             100
 ```
-<!-- ev: no-faults -->
 
 `Get-HealthFault` returned nothing, which is the output of a cluster with no fault. The storage jobs were two completed `Format Volume` jobs. A running job with a `PercentComplete` of less than 100 means storage is being repaired.
 
@@ -127,7 +123,6 @@ CommandType Name                          Version Source
 
 Cluster performance history is not running. Run 'Start-ClusterPerformanceHistory' and try again.
 ```
-<!-- ev: perf-history -->
 
 In the lab the performance history was not running, and `Get-ClusterPerformanceHistory` returned that error. The faults in steps 2 and 6 do not depend on it.
 
@@ -199,7 +194,6 @@ catch {
     exit 1
 }
 ```
-<!-- ev: script -->
 
 The script writes to the Application log under the event source `HvMonitor`: event `1001` for a new problem (`Warning` for a Health Service fault, `Error` for the other three checks), event `1002` for a cleared problem, and event `1900` for a failure of the script. The same lines go to `monitor.log` in the same folder.
 
@@ -222,7 +216,6 @@ TaskName  State
 --------  -----
 HvMonitor Ready
 ```
-<!-- ev: task-registered -->
 
 The task was `Ready` on both nodes. After a first run on a healthy cluster, `LastTaskResult` was `0` on both nodes. Node 1 owned the `Health` resource, so its run wrote `state.json` with an empty `Open` list. The run on node 2 ended at once and wrote nothing, because node 2 did not own `Health`. No event was written, which is correct for a healthy cluster.
 
@@ -256,7 +249,6 @@ Message          : NEW fault:{fc1fd096-c175-49e4-b2de-125d30913527} :: Health Se
                    on available storage capacity. Object: Volume 'S2D-CSV' Not available Action:
                    Resize the volume, delete unwanted files, or move files to other volumes
 ```
-<!-- ev: fault-raised -->
 
 `Get-HealthFault` returned nothing 3 minutes after the setting changed and returned this fault 6 minutes after it. The check script wrote event `1001` at `Warning` level, and `state.json` listed the fault under `Open`.
 
@@ -279,7 +271,6 @@ Name                                             Value
 ----                                             -----
 System.Storage.Volume.CapacityThreshold.Critical 95
 ```
-<!-- ev: restored -->
 
 The threshold read back as 90 for `Warning` and 95 for `Critical`, the values from step 5. `Get-HealthFault` returned nothing 4 minutes later, and the check script wrote event `1002` on its next run, 9 minutes after the restore, at `Information` level, naming the same fault ID as event `1001`. `state.json` listed no open problem.
 
@@ -291,7 +282,6 @@ Message          : CLEARED fault:{fc1fd096-c175-49e4-b2de-125d30913527} :: Healt
                    on available storage capacity. Object: Volume 'S2D-CSV' Not available Action:
                    Resize the volume, delete unwanted files, or move files to other volumes
 ```
-<!-- ev: fault-cleared -->
 
 ## Step 7: Create the sender identity and copy the agent to the nodes
 
@@ -313,7 +303,6 @@ Resources:
              Service Name       logs
              Service Instance   ce8deeaf-0a92-48a9-b7cb-ac8199d36b90
 ```
-<!-- ev: logs-sender -->
 
 The policy gives the service ID the `Sender` role on this one instance only, so the key can send logs and cannot read them. `logs-ingest-key.json` holds the key in the field `apikey`. Keep the file out of the repository and delete it when the agent is installed. Never paste the key into a command line, a script or a page.
 
@@ -335,7 +324,6 @@ python3 -c 'import json;open("k.txt","w").write(json.load(open("../logs-ingest-k
 d2d96b264019cba0244c71b5a2a5f1b9d50ec615bd823a400ed609e462fddfbc  logs-agent-windows-1.9.1.zip
 d2d96b264019cba0244c71b5a2a5f1b9d50ec615bd823a400ed609e462fddfbc
 ```
-<!-- ev: logs-agent-download -->
 
 The two checksums are the same. On each node, create `C:\Windows\Temp\lg`, then copy the four files `logs-agent-windows-1.9.1.zip`, `logs-agent-windows-1.9.1.zip.sha256`, `configure-logs-agent.ps1` and `k.txt` into it with `scp`. `k.txt` holds only the key, and step 8 deletes it on the node. Delete it on your workstation too when both nodes are done.
 
@@ -395,7 +383,6 @@ fluent-bit Running Automatic
 
 Key file left on the node: False
 ```
-<!-- ev: logs-agent-install -->
 
 The service was `Running` and set to start automatically on both nodes, the key file was gone from both, and the agent's own log ended with the line `[sp] stream processor started`. The `winevtlog` input reads only events written after it starts, so the agent does not send the history of the three logs.
 
@@ -433,7 +420,6 @@ curl -sS -X POST "https://$LOGS_GUID.api.eu-de.logs.cloud.ibm.com/v1/query" \
 2026-11-28 07:45:06 -0600 | poc-s2d-bm-spik | Application | HvMonitor | 1001 | NEW fault:{bcdbc543-dd50-4d44-8e36-f1c205c87000} :: Health Service fault Microsoft.Health.FaultType.Volume.Capacity: The volume 'S2D-CSV' is running low on available storage capacity. Object: Volume 'S2D-CSV' Not available Action:
 2026-11-28 07:35:04 -0600 | poc-s2d-bm-spik | Application | HvMonitor | 1002 | CLEARED fault:{ba64c303-388e-42cf-977e-6202aee972a1} :: Health Service fault Microsoft.Health.FaultType.Volume.Capacity: The volume 'S2D-CSV' is running low on available storage capacity. Object: Volume 'S2D-CSV' Not available Act
 ```
-<!-- ev: logs-events-seen -->
 
 The API returns a stream of JSON records. The listing shows them reduced to one line each by a small script: the time and computer name from the record, the channel, the event source, the event ID and the first part of the message. The labels of each record were `applicationname` set to the node name and `subsystemname` set to `HvMonitor`.
 
@@ -455,8 +441,6 @@ Use this wording for the monitoring section of a reference architecture. The lab
 
 IBM's page [Activity tracking events for IBM Cloud VPC](https://cloud.ibm.com/docs/vpc?topic=vpc-at_events) says VPC sends activity tracking events through Activity Tracker Event Routing in `eu-de`, and that IBM Cloud Logs can show events that Event Routing routes to an IBM Cloud Logs instance. A target and a route in the account decide which instance receives them. This chapter created no target or route, so the events of the lab's VPC actions are not in `poc-s2d-bm-logs`.
 
-<!-- ev: logs-agent-windows -->
-<!-- ev: at-vpc-events -->
 
 ## If it fails
 

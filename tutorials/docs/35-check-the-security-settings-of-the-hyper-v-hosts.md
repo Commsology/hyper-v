@@ -1,6 +1,5 @@
 # Check the security settings of the Hyper-V hosts
 
-<!-- evidence: executed -->
 
 Read the security settings of the cluster nodes with one script and see which are on or open: Defender, firewall, SMB, WinRM, Credential Guard and BitLocker.
 
@@ -15,7 +14,7 @@ This chapter changes nothing on the nodes. It reads settings.
 
 ![Six host settings are checked on each node. Defender and the firewall are on. SMB1 is off but SMB signing is not required. WinRM allows basic authentication, unencrypted traffic and CredSSP. Credential Guard is not running. The BitLocker feature is not installed.](images/35/host-security.drawio.svg)
 
-The diagram shows the settings and their state. Callout 1 is Microsoft Defender. Callout 2 is Windows Firewall. Callout 3 is SMB. Callout 4 is WinRM. Callout 5 is Credential Guard. Callout 6 is BitLocker. Each is a line of the script in step 1. [Download the editable diagram](images/35/host-security.drawio.svg). <!-- ev: diagram -->
+The diagram shows the settings and their state. Callout 1 is Microsoft Defender. Callout 2 is Windows Firewall. Callout 3 is SMB. Callout 4 is WinRM. Callout 5 is Credential Guard. Callout 6 is BitLocker. Each is a line of the script in step 1. [Download the editable diagram](images/35/host-security.drawio.svg). 
 
 ## Before you begin
 
@@ -45,7 +44,7 @@ Confirm-SecureBootUEFI
 (Get-WindowsFeature BitLocker).InstallState
 ```
 
-The script prints one line or table for each setting. <!-- ev: audit -->
+The script prints one line or table for each setting. 
 
 ## Step 2: Read the result
 
@@ -63,7 +62,7 @@ All three nodes of the lab cluster returned the same values, except the age of t
 
 Caption: Security settings of the three nodes.
 
-The signature gap matches a warning in the cluster validation of [chapter 19](19-validate-the-failover-cluster.md): one Defender intelligence update was missing on two nodes. <!-- ev: result -->
+The signature gap matches a warning in the cluster validation of [chapter 19](19-validate-the-failover-cluster.md): one Defender intelligence update was missing on two nodes. 
 
 ## If it fails
 

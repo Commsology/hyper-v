@@ -1,6 +1,5 @@
 # Prepare the VPC and Hyper-V hosts for VM networking
 
-<!-- evidence: blocked reason="the rebuild runs this chapter as written; each command was run on its own in chapters 25 and 26 on 26 and 27 November 2026" -->
 
 Allow VLANs, route the cluster IPs, turn on IP spoofing, create the external switch and set jumbo frames so that VMs on the cluster reach the VPC.
 
@@ -56,10 +55,8 @@ ibmcloud is bare-metal-server-network-interfaces s2d-bm-n2 --output json | jq -c
 ibmcloud is bare-metal-server-network-interface-update poc-s2d-bm-spike-02 <node-1-pci-interface-name> --name <node-1-pci-interface-name> --allowed-vlans 100,201,202 --output json | jq -c '{name,interface_type,allowed_vlans,status}'
 ibmcloud is bare-metal-server-network-interface-update s2d-bm-n2 <node-2-pci-interface-name> --name <node-2-pci-interface-name> --allowed-vlans 100,201,202 --output json | jq -c '{name,allowed_vlans}'
 ```
-<!-- ev: allowed-vlans -->
 
 Look at the `allowed_vlans` field of each update: it lists 100, 201 and 202, and `status` is `available`. The lab ran this command with the lists `100`, `100,201` and `100,202`; the chapter's list of three IDs is the value the rebuild runs. A test that sent only `101` to a list of `[100]` left `[101]`.
-<!-- ev: replace -->
 
 The console shows the list on the server's **Networking** tab. Look at the `Allowed VLANs` column of the row of type `PCI`. The screenshot shows node 1 with `100, 201`, the value that the lab held for node 1 at that time.
 
@@ -79,7 +76,6 @@ ibmcloud is security-group-rule-add $SG outbound all --remote 0.0.0.0/0 --output
 {"direction":"inbound","protocol":"icmp_tcp_udp","remote":{"cidr_block":"10.0.0.0/8"}}
 {"direction":"outbound","protocol":"icmp_tcp_udp","remote":{"cidr_block":"0.0.0.0/0"}}
 ```
-<!-- ev: vm-sg -->
 
 The CLI stored `all` as `icmp_tcp_udp` in both rules. A new security group has no rules, so the group allows nothing until the two rules exist. In the console, the **Rules** tab of `poc-s2d-bm-vm-sg` lists the two rules. Look at the `Source` column of the inbound rule.
 
@@ -98,7 +94,6 @@ ibmcloud is bare-metal-server-network-interface-update s2d-bm-n2 <node-2-pci-int
 {"name":"guts-uncivil-gulp-unseen","allow_ip_spoofing":true}
 {"name":"stimulus-impromptu-spectacle-seesaw","allow_ip_spoofing":true}
 ```
-<!-- ev: spoofing -->
 
 Both updates printed `allow_ip_spoofing` as `true`. The names are the lab's; yours differ. In the console, the edit panel of the PCI interface shows the setting. Look at the toggle `Allow IP spoofing`. The panel was opened to read it and closed with **Cancel**.
 
@@ -119,7 +114,6 @@ RT=$(ibmcloud is vpc-routing-table-create $VPC --name poc-s2d-bm-tgw-ingress --t
 ibmcloud is vpc-routing-table-route-create $VPC $RT --zone eu-de-2 --destination 10.10.1.50/32 --action deliver --next-hop 10.10.1.4 --name cip1 --output json | jq -c '{name,zone:.zone.name,destination,next_hop:.next_hop.address}'
 ibmcloud is vpc-routing-table-route-create $VPC $RT --zone eu-de-3 --destination 10.10.2.50/32 --action deliver --next-hop 10.10.2.4 --name cip2 --output json | jq -c '{name,zone:.zone.name,destination,next_hop:.next_hop.address}'
 ```
-<!-- ev: cluster-ip-routes -->
 
 Look at each line: `destination` is the cluster IP with `/32`, and `next_hop` is the node's address. List the routes of both tables with `ibmcloud is vpc-routing-table-routes poc-s2d-bm-vpc <table id>` and check that every route's `lifecycle_state` is `stable`. In the lab, the default table held these six routes and the ingress table held `cip1` in `eu-de-2` and `cip2` in `eu-de-3`, all `stable`; the lab's two cluster nodes were `10.10.1.4` and `10.10.2.4`.
 
@@ -175,7 +169,6 @@ Name            State
 poc-s2d-bm-spik    Up
 s2d-bm-n2          Up
 ```
-<!-- ev: switch -->
 
 The switch took 10 seconds on node 1 and 13.7 seconds on node 2. The new virtual adapter took the physical adapter's MAC address, and the host kept its address from VPC DHCP. Both nodes stayed `Up`. The new adapter's MTU was 1500; before the switch, the physical adapter `Ethernet` had an MTU of 9148. Remove the task with `Unregister-ScheduledTask -TaskName MakeVSwitch -Confirm:$false` on each node. In Hyper-V Manager, the switch shows as an external network on the Pensando adapter, shared with the management operating system:
 
@@ -198,7 +191,6 @@ Cluster Group s2d-bm-n2 Online
 Name  : MigrationNetworkOrder
 Value : 6513195a-2f4e-4992-9cb8-5fe0a4e91b9f;32440eeb-09a5-4cc7-a970-2604b09235e3
 ```
-<!-- ev: cluster-repair -->
 
 `Cluster Group` was `Online`, and the list held the IDs of both cluster networks. Failover Cluster Manager shows the two cluster networks, one per zone subnet:
 
@@ -222,7 +214,6 @@ $a = New-ScheduledTaskAction -Execute powershell.exe -Argument '-NoProfile -Exec
 Register-ScheduledTask -TaskName SetJumbo -Action $a -User SYSTEM -RunLevel Highest -Force | Out-Null
 Start-ScheduledTask -TaskName SetJumbo
 ```
-<!-- ev: jumbo -->
 
 When the log at `C:\Windows\Temp\jumbo.log` shows `NlMtu` 9000, remove the task with `Unregister-ScheduledTask -TaskName SetJumbo -Confirm:$false`. Turning jumbo frames on reset the adapter in the lab and left `Cluster Group` failed; start it again with `Start-ClusterGroup -Name 'Cluster Group'` and check that its state is `Online`. Then, on node 1, send pings with the don't-fragment flag to node 2's address. The largest size, 8972 bytes, plus 28 bytes of headers makes a 9000-byte packet:
 
@@ -237,10 +228,8 @@ foreach ($size in 1472, 1646, 4000, 8000, 8972) { $r = ping.exe -n 2 -f -l $size
  8000 bytes: Reply from 10.10.2.4: bytes=8000 time=1ms TTL=126
  8972 bytes: Reply from 10.10.2.4: bytes=8972 time=1ms TTL=126
 ```
-<!-- ev: path-mtu -->
 
 Every size got a reply, so the VPC path between the two zones carries 9000-byte packets. Before node 2's adapter was raised too, every size larger than 1472 bytes timed out: both ends need the setting. With jumbo frames off on both nodes in a later test, network throughput between the zones fell from about 7.3 GB/s to 2.6 GB/s.
-<!-- ev: jumbo-perf -->
 
 ## Step 7: Turn on file sharing in the Windows Firewall on both nodes
 
@@ -254,7 +243,6 @@ foreach ($ip in $Node1IP, $Node2IP) {
     }
 }
 ```
-<!-- ev: firewall-group -->
 
 Look at the `Name` column of the second command: `True` is the only value for each node. The lab ran the `Enable-NetFirewallRule` command on a standalone host, not on the cluster nodes.
 

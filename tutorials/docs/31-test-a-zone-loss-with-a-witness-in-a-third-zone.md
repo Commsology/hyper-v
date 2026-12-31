@@ -1,6 +1,5 @@
 # Test a zone loss with a witness in a third zone
 
-<!-- evidence: blocked reason="the witness VSI, domain join, share and power-off commands as run were not saved" -->
 
 Build a file share witness in a third zone for a Hyper-V cluster on IBM Cloud, power off one zone's node, and read how the cluster and its VMs behave.
 
@@ -16,7 +15,6 @@ Time: 90 minutes. Chapter 31 of the series, after chapter 17 (the third node) an
 ![Votes by zone for the cluster of three nodes with the witness in eu-de-1. All nodes up: node 1 in eu-de-2 and nodes 2 and 3 in eu-de-3 hold one vote each and the witness holds none. After eu-de-2 fails, tested: node 1 holds no vote, nodes 2 and 3 and the witness hold the votes and the cluster stays online. After eu-de-3 fails, calculated: node 1 holds one of three votes and the cluster stops.](images/31/zone-loss-votes.drawio.svg)
 
 The diagram shows the votes before the test, in the test and in the case that was calculated and not run. Callout 1 is the witness, which holds a vote only while an even number of nodes vote (step 4). Callout 2 is the dynamic weights read in the test: node 1 from 1 to 0 and the witness from 0 to 1 (step 7). Callout 3 is the loss of `eu-de-3`, which is calculated from Microsoft's quorum table and was not run (the section "What the test did not cover"). The domain controller is in `eu-de-2` and stayed up, because the test powered off one node and not the zone. [Download the editable diagram](images/31/zone-loss-votes.drawio.svg).
-<!-- ev: diagram -->
 
 ## Terms used in this tutorial
 
@@ -41,15 +39,12 @@ The diagram shows the votes before the test, in the test and in the case that wa
 ## Why the witness is in a third zone
 
 A cluster needs more than half of its votes to stay online. Three nodes hold three votes. Microsoft's table of quorum outcomes says that three nodes with a witness survive one node failure, and survive one failure and then another, but not two simultaneous failures ([Understand cluster and pool quorum](https://learn.microsoft.com/en-us/windows-server/storage/storage-spaces/quorum)).
-<!-- ev: quorum-doc -->
 
 Microsoft's page on the file share witness says the share "Should be physically separate from the cluster nodes or cluster sites" ([Configure a file share witness](https://learn.microsoft.com/en-us/windows-server/failover-clustering/file-share-witness)). The nodes are in `eu-de-2` and `eu-de-3`, so the witness goes in `eu-de-1`. A zone is a separate data centre, so a failure that takes a zone down does not take the witness down with a node.
-<!-- ev: fsw-doc -->
 
 The witness does not always vote. Microsoft's page says: "If there are an odd number of votes, the witness doesn't have a vote. If there's an even number of votes, the witness has a vote." With three nodes up the witness holds no vote. It holds one once a node has left the cluster and two nodes remain.
 
 The layout is two nodes in `eu-de-3` and one in `eu-de-2`, because `eu-de-1` had no bare metal capacity. The loss of `eu-de-3` removes two node votes at the same instant, so the witness does not get a vote in time and the cluster stops (callout 3 in the diagram). One node in each of three zones survives the loss of any one zone. The chapter tests the loss of the zone with one node.
-<!-- ev: layout-calculation -->
 
 ## Step 1: Create the witness VSI in the third zone
 
@@ -67,7 +62,6 @@ ibmcloud is instance $WIT --output json | jq -c '{name,profile:.profile.name,zon
 ```text
 {"name":"poc-s2d-bm-witness-01","profile":"bx2-2x8","zone":"eu-de-1","status":"running","ip":"10.10.0.12","image":"ibm-windows-server-2025-full-standard-amd64-19"}
 ```
-<!-- ev: witness-vsi -->
 
 The output shows the status `running`, the zone `eu-de-1` and the address `10.10.0.12`. The witness VSI was in the subnet that chapter 11 created in `eu-de-1`, which holds no cluster node.
 
@@ -84,7 +78,6 @@ $adapter = Get-NetAdapter | Where-Object { $_.Status -eq 'Up' } | Select-Object 
 Set-DnsClientServerAddress -InterfaceIndex $adapter.ifIndex -ServerAddresses 10.10.1.6
 Add-Computer -NewName POC-S2D-BM-WIT -DomainName poc-s2d-bm.local -Credential (Get-Credential 'POC-S2D-BM\Administrator') -Restart -Force
 ```
-<!-- ev: witness-join -->
 
 After the restart, open a new session and read the name and the domain:
 
@@ -97,7 +90,6 @@ hostname
 POC-S2D-BM-WIT
 poc-s2d-bm.local
 ```
-<!-- ev: witness-state -->
 
 The output shows the host name `POC-S2D-BM-WIT` and the domain `poc-s2d-bm.local`.
 
@@ -136,7 +128,6 @@ BUILTIN\Administrators          FullControl             Allow       False
 POC-S2D-BM\Domain Admins        FullControl             Allow       False
 POC-S2D-BM\S2D-BM-CLUSTER$      FullControl             Allow       False
 ```
-<!-- ev: witness-share -->
 
 The output shows two share entries, the cluster's computer account and `Domain Admins`, and four folder entries, none inherited. There is no `Everyone` entry.
 
@@ -160,7 +151,6 @@ Invoke-Command -ComputerName $Node1IP -Credential $DomainCred -Authentication Cr
     'WitnessDynamicWeight=' + (Get-Cluster).WitnessDynamicWeight
 }
 ```
-<!-- ev: witness-switch -->
 
 The cluster has no witness between the first and the third command, so do not run the sequence during a node failure. After the sequence the quorum resource was `File Share Witness` on `\\POC-S2D-BM-WIT\Witness`, `Online`, and no other witness resource was left. Look for exactly one line from the `File Share Witness` query, with the new path and the state `Online`. With all three nodes up, each node's `DynamicWeight` is 1 and `WitnessDynamicWeight` is 0.
 
@@ -181,7 +171,6 @@ C:\Witness\9c6c1b3d-c544-4cc1-a7d3-36c7398ebaaa
 C:\Witness\9c6c1b3d-c544-4cc1-a7d3-36c7398ebaaa\VerifyShareWriteAccess.txt 0
 C:\Witness\9c6c1b3d-c544-4cc1-a7d3-36c7398ebaaa\Witness.log               512
 ```
-<!-- ev: witness-folder -->
 
 The output shows the cluster's folder, an empty `VerifyShareWriteAccess.txt` and `Witness.log` of 512 bytes. The cluster wrote them.
 
@@ -210,7 +199,6 @@ foreach ($ip in '10.10.1.4','10.10.2.4','10.10.2.10') { $r = Test-Connection $ip
 10.10.2.4 avg ms: 1
 10.10.2.10 avg ms: 1
 ```
-<!-- ev: witness-ping -->
 
 The output shows an average of 1 ms to each of the three nodes.
 
@@ -241,7 +229,6 @@ Power off node 1 with a hard stop. A hard stop gives the operating system no cha
 ```sh
 ibmcloud is bare-metal-server-stop poc-s2d-bm-spike-02 --type hard -f
 ```
-<!-- ev: power-off -->
 
 The console list shows the result: the server `poc-s2d-bm-spike-02` has the status `Stopped`, and the other servers of the VPC are `Running`.
 
@@ -255,7 +242,6 @@ The monitor's lines show node 1 `Up` with no role pending at 10:03:19, then 11 r
 10:03:49 spik=Down notOnline=8 [ApiService:Pending,ControllerService:Pending,FirewallService:Pending,FnmService:Pending,GatewayManager:Pending,ServiceInsertion:Pending,SlbManagerService:Pending,VSwitchService:Pending] (poc-s2d-bm-vol-02)=Online (S2D-3WAY)=Online (S2D-CSV)=Online
 10:03:54 spik=Down notOnline=0 [] (poc-s2d-bm-vol-02)=Online (S2D-3WAY)=Online (S2D-CSV)=Online
 ```
-<!-- ev: monitor -->
 
 The output is an excerpt of the monitor's output. The power-off was issued at 10:03:16 on the cluster's clock. The clock of node 2 is the time base for every time in this chapter.
 
@@ -293,7 +279,6 @@ POC-S2D-BM-N3      Up            Normal
 poc-s2d-bm-spik  Down          Isolated
 s2d-bm-n2          Up            Normal
 ```
-<!-- ev: after-state -->
 
 The output shows node 1 `Down` with the status `Isolated` and a dynamic weight of 0, nodes 2 and 3 `Up` with a weight of 1, and the witness with a weight of 1. The cluster stayed online with the votes of node 2, node 3 and the witness. All three volumes showed `Warning` with `Degraded` and `Incomplete`, and the cluster shared volumes stayed `Online`.
 
@@ -321,7 +306,6 @@ Invoke-Command -ComputerName $Node2IP -Credential $DomainCred -Authentication Cr
 10:07:44 poc-s2d-bm-vm-01:s2d-bm-n2/Pending poc-s2d-bm-vm-02:N3/Pending SCVMM hv-vmm-01 Resources:s2d-bm-n2/Pending sdn-vm-a:N3/Pending sdn-vm-b:s2d-bm-n2/Pending TestVM-01:N3/Pending TestVM-02:N3/Pending vbr-hv-clu-lin01:N3/Pending
 10:07:49 poc-s2d-bm-vm-01:s2d-bm-n2/Online poc-s2d-bm-vm-02:N3/Online SCVMM hv-vmm-01 Resources:s2d-bm-n2/Online sdn-vm-a:N3/Online sdn-vm-b:s2d-bm-n2/Online TestVM-01:N3/Online TestVM-02:N3/Online vbr-hv-clu-lin01:N3/Online
 ```
-<!-- ev: vm-restart -->
 
 The output shows the VMs on node 1 until 10:07:38, `Pending` on node 2 and node 3 at 10:07:44, and `Online` there at 10:07:49. The wait is the resiliency period: the node was `Isolated` with `ResiliencyLevel` `AlwaysIsolate`, so the cluster kept the VMs on node 1 until `ResiliencyDefaultPeriod`, 240 seconds, had passed. Chapter 22 shows the same wait after a network cut.
 
@@ -335,7 +319,6 @@ The output shows the VMs on node 1 until 10:07:38, `Pending` on node 2 and node 
 | 10:07:49 | The VMs were `Online`, 4 minutes 33 seconds after the power-off. |
 
 Caption: Timeline of the power-off of node 1, from the cluster's clock on node 2.
-<!-- ev: timeline -->
 
 Open **Roles** after the VMs are back. No role is on node 1: the virtual machines `TestVM-01` and `TestVM-02` and the file server role `vbr-sofs` show `Running` with the owner `POC-S2D-BM-N3`, and the Network Controller roles show `Running` on `s2d-bm-n2`. The two `Saved` virtual machines were not running before the test.
 
@@ -355,7 +338,6 @@ cip2	10.10.2.50/32	10.10.2.4	eu-de-3	stable
 ncrest	10.10.1.60/32	10.10.1.4	eu-de-2	stable
 ncrest2	10.10.2.60/32	10.10.2.4	eu-de-3	stable
 ```
-<!-- ev: routes -->
 
 The output shows that `10.10.2.50/32` goes to `10.10.2.4`, which is `s2d-bm-n2`. No route names `10.10.2.10`, which is `POC-S2D-BM-N3`, both nodes are in the same subnet, and a route has one next hop.
 
@@ -368,7 +350,6 @@ After the power-off, `Cluster Group` was owned by `POC-S2D-BM-N3`. From a comput
 ```powershell
 Test-NetConnection 10.10.2.50 -Port 445 -InformationLevel Quiet
 ```
-<!-- ev: cluster-ip -->
 
 With `Cluster Group` on `POC-S2D-BM-N3` the cluster IP `10.10.2.50` was not reachable across the transit gateway from the backup server, and the Veeam backup of `vbr-hv-clu-lin01` failed while it was unreachable. The result is the one to expect from the routes: the address is online on node 3, and the VPC sends the traffic to node 2. Move `Cluster Group` to the node that the route names, and test again:
 
@@ -382,7 +363,6 @@ Test-NetConnection 10.10.2.50 -Port 445 -InformationLevel Quiet
 After the move the cluster IP was reachable again, and the Veeam backup of `vbr-hv-clu-lin01` succeeded in 75 seconds with node 1 still down. Changed block tracking survived the crash failover.
 
 **Repeat the test with the route script.** The route script moves the routes of a cluster IP to the node that owns it. With the script installed as a resource of `Cluster Group`, the same failure ended differently. Before the power-off of node 1, `Cluster Group` was on node 1. Node 1 was stopped at 18:21:22 UTC. `Cluster Group` came online on `POC-S2D-BM-N3` at 18:21:59, 37 seconds later, and the script set the four `10.10.2.50/32` routes to `10.10.2.10` at 18:22:02, in 3.7 seconds. About 6 minutes after the power-off, ports 445 and 5985 of `10.10.2.50` answered from the domain controller, which is in another subnet. The cluster IP did not need a manual move.
-<!-- ev: route-after-loss -->
 
 This is a design requirement of the cluster, not a fault of the test: every address with a /32 route must be owned only by the node that the route names, or the route must follow the owner. `HV-AVL-REQD-006` in the [reference architecture](reference-architecture.md#zone-layout) states it.
 
@@ -422,7 +402,6 @@ poc-s2d-bm-spik    Up             1
 s2d-bm-n2          Up             1
 WitnessDynamicWeight=0
 ```
-<!-- ev: recovery -->
 
 The output shows node 1 `Up` with the status `Normal` at 10:16:44, which was 3 minutes after the start command, and with no quarantine. All three volumes were `Healthy` and `OK` within about 30 seconds of its return. Every node's dynamic weight went back to 1 and the witness's to 0. The VMs did not fail back to node 1, because no preferred owner is set on the VM roles. Move them with the commands of chapter 21 when you want them back on node 1.
 

@@ -1,6 +1,5 @@
 # Replace a drive and rebuild a node in the Hyper-V cluster
 
-<!-- evidence: executed -->
 
 Retire and re-add a drive in the Storage Spaces Direct pool, then rebuild a Hyper-V cluster node on IBM Cloud with reinitialize, keeping its data drives.
 
@@ -15,7 +14,7 @@ By the end of this chapter you will have:
 
 ![The pool of 12 drives holds four volumes across three nodes. Path A replaces a drive of node 3 in four steps. Path B rebuilds node 3 in five steps. The timeline of path B runs from the stop of the node at 08:34 to healthy volumes at 09:15.](images/39/drive-and-node-rebuild.drawio.svg)
 
-The diagram shows the cluster and the two paths. Callout 1 is node 1, callout 2 is node 2 and callout 3 is node 3, which both paths change. Path A is steps 1 to 4: the drive is retired, the volumes are repaired, the drive is removed from the pool and then added back. Path B is steps 5 to 9: the node is stopped and evicted, the server is reinitialized, the host joins the domain, the host is prepared and the node is added to the cluster. The timeline is the clock of the lab run. [Download the editable diagram](images/39/drive-and-node-rebuild.drawio.svg). <!-- ev: diagram -->
+The diagram shows the cluster and the two paths. Callout 1 is node 1, callout 2 is node 2 and callout 3 is node 3, which both paths change. Path A is steps 1 to 4: the drive is retired, the volumes are repaired, the drive is removed from the pool and then added back. Path B is steps 5 to 9: the node is stopped and evicted, the server is reinitialized, the host joins the domain, the host is prepared and the node is added to the cluster. The timeline is the clock of the lab run. [Download the editable diagram](images/39/drive-and-node-rebuild.drawio.svg). 
 
 ## Before you begin
 
@@ -47,7 +46,7 @@ Invoke-Command -ComputerName $Node1IP -Credential $DomainCred -Authentication Cr
 }
 ```
 
-The `Usage` column of the drive changed to `Retired` and its `HealthStatus` stayed `Healthy`. All volumes stayed `Healthy` and `OK`. <!-- ev: drive-retire -->
+The `Usage` column of the drive changed to `Retired` and its `HealthStatus` stayed `Healthy`. All volumes stayed `Healthy` and `OK`. 
 
 ## Step 2: Repair the volumes
 
@@ -62,7 +61,7 @@ Invoke-Command -ComputerName $Node1IP -Credential $DomainCred -Authentication Cr
 }
 ```
 
-The lab ran the repair for all four volumes. At the first check, about 10 seconds later, every repair job showed `Completed`. The allocated size on the retired drive had fallen from 64.8 GB to 1.3 GB, and the volumes stayed `Healthy` and `OK`. Run `Get-StorageJob` again until no repair job is `Running` before the next step. <!-- ev: drive-repair -->
+The lab ran the repair for all four volumes. At the first check, about 10 seconds later, every repair job showed `Completed`. The allocated size on the retired drive had fallen from 64.8 GB to 1.3 GB, and the volumes stayed `Healthy` and `OK`. Run `Get-StorageJob` again until no repair job is `Running` before the next step. 
 
 ## Step 3: Remove the drive from the pool
 
@@ -78,7 +77,7 @@ Invoke-Command -ComputerName $Node1IP -Credential $DomainCred -Authentication Cr
 }
 ```
 
-The command returned, and a `RemovePhysicalDisk` job showed `Completed`. The pool then held 11 disks of the Micron model. The drive reported `CanPool` `True`, `Usage` `Auto-Select` and `HealthStatus` `Healthy`. <!-- ev: drive-remove -->
+The command returned, and a `RemovePhysicalDisk` job showed `Completed`. The pool then held 11 disks of the Micron model. The drive reported `CanPool` `True`, `Usage` `Auto-Select` and `HealthStatus` `Healthy`. 
 
 ## Step 4: Add the drive back and rebalance the pool
 
@@ -95,14 +94,14 @@ Invoke-Command -ComputerName $Node1IP -Credential $DomainCred -Authentication Cr
 }
 ```
 
-The pool showed 12 pooled disks after the add. The optimize job reached 68% and then 100%, and took 132 seconds in total. A job named `S2D-3WAY-Regeneration` showed 10% during the run. Afterwards the re-added drive held 58.3 GB and the other drives held 65 to 191 GB, and all volumes were `Healthy` and `OK`. <!-- ev: drive-rebalance -->
+The pool showed 12 pooled disks after the add. The optimize job reached 68% and then 100%, and took 132 seconds in total. A job named `S2D-3WAY-Regeneration` showed 10% during the run. Afterwards the re-added drive held 58.3 GB and the other drives held 65 to 191 GB, and all volumes were `Healthy` and `OK`. 
 
 ## Why the rebuild treats node 3 as failed
 
 The lab first tried two ways to empty node 3 before the rebuild. Both left volumes exposed or did not finish, so path B does not use them.
 
-- **Drain, then evict with disk clean-up.** `Suspend-ClusterNode -Name POC-S2D-BM-N3 -Drain -Wait` took 30 seconds and moved the five VMs of node 3 to nodes 1 and 2. `Remove-ClusterNode -Name POC-S2D-BM-N3 -CleanUpDisks -Force` did not finish in more than 12 minutes. The node stayed `Paused` and its drives showed `In Maintenance Mode`. The repair jobs `S2D-CSV-Repair` and `ClusterPerformanceHistory-Repair` stayed `Suspended` at 0%. `S2D-CSV` showed `Warning` and `Degraded`, and the Health service reported "Parts of the virtual disk have one available copy of data" for about 12 minutes. `Resume-ClusterNode -Name POC-S2D-BM-N3 -Failback NoFailback` brought all volumes back to `Healthy` and `OK` within about a minute, and the repairs completed. <!-- ev: attempt-drain -->
-- **Retire all four drives of node 3.** `Set-PhysicalDisk -Usage Retired` and `Repair-VirtualDisk` repaired the two-way volumes. The repairs of the three-way volumes (`S2D-3WAY-Repair`, 200.5 GB, and `ClusterPerformanceHistory-Repair`) stayed `Suspended` at 0% for more than 10 minutes, because a third copy needs a third node. `Remove-PhysicalDisk` for the four drives did not complete: they showed `Removing From Pool` and no storage job ran. `Set-PhysicalDisk -Usage AutoSelect` stopped the evacuation, and the pool started its own `Optimize` job that moved data back to the drives of node 3. The text `Removing From Pool` was still shown on those drives after the rebuild. No effect on volume health was seen. <!-- ev: attempt-retire-all -->
+- **Drain, then evict with disk clean-up.** `Suspend-ClusterNode -Name POC-S2D-BM-N3 -Drain -Wait` took 30 seconds and moved the five VMs of node 3 to nodes 1 and 2. `Remove-ClusterNode -Name POC-S2D-BM-N3 -CleanUpDisks -Force` did not finish in more than 12 minutes. The node stayed `Paused` and its drives showed `In Maintenance Mode`. The repair jobs `S2D-CSV-Repair` and `ClusterPerformanceHistory-Repair` stayed `Suspended` at 0%. `S2D-CSV` showed `Warning` and `Degraded`, and the Health service reported "Parts of the virtual disk have one available copy of data" for about 12 minutes. `Resume-ClusterNode -Name POC-S2D-BM-N3 -Failback NoFailback` brought all volumes back to `Healthy` and `OK` within about a minute, and the repairs completed. 
+- **Retire all four drives of node 3.** `Set-PhysicalDisk -Usage Retired` and `Repair-VirtualDisk` repaired the two-way volumes. The repairs of the three-way volumes (`S2D-3WAY-Repair`, 200.5 GB, and `ClusterPerformanceHistory-Repair`) stayed `Suspended` at 0% for more than 10 minutes, because a third copy needs a third node. `Remove-PhysicalDisk` for the four drives did not complete: they showed `Removing From Pool` and no storage job ran. `Set-PhysicalDisk -Usage AutoSelect` stopped the evacuation, and the pool started its own `Optimize` job that moved data back to the drives of node 3. The text `Removing From Pool` was still shown on those drives after the rebuild. No effect on volume health was seen. 
 
 ## Step 5: Stop node 3 and evict it from the cluster
 
@@ -125,7 +124,7 @@ The drain took 10 seconds. The ibmcloud command `ibmcloud is bare-metal-server-s
 ibmcloud is bare-metal-server poc-s2d-bm-node-03b --output json | jq -r .status
 ```
 
-With node 3 evicted, `S2D-CSV` showed `Warning` and `Degraded`, `S2D-3WAY` showed `Warning` and `Incomplete`, `ClusterPerformanceHistory` showed `Warning` and `Degraded` with `Incomplete`, and `poc-s2d-bm-vol-02` showed `Healthy` and `OK`. All VMs stayed online on nodes 1 and 2. The file share witness gave the quorum. <!-- ev: node-stop-evict -->
+With node 3 evicted, `S2D-CSV` showed `Warning` and `Degraded`, `S2D-3WAY` showed `Warning` and `Incomplete`, `ClusterPerformanceHistory` showed `Warning` and `Degraded` with `Incomplete`, and `poc-s2d-bm-vol-02` showed `Healthy` and `OK`. All VMs stayed online on nodes 1 and 2. The file share witness gave the quorum. 
 
 ## Step 6: Reinitialize the server
 
@@ -137,7 +136,7 @@ ibmcloud is bare-metal-server-initialization-replace poc-s2d-bm-node-03b \
   --keys <key id> --user-data @userdata.ps1
 ```
 
-The server status was `reinitializing`. The server answered SSH about 20 minutes after the command, at 08:56 for a command given at 08:36. <!-- ev: node-reinit -->
+The server status was `reinitializing`. The server answered SSH about 20 minutes after the command, at 08:56 for a command given at 08:36. 
 
 ## Step 7: Join the domain under the original name
 
@@ -159,7 +158,7 @@ Rename-Computer -NewName POC-S2D-BM-N3 -Restart -Force
 Add-Computer -DomainName poc-s2d-bm.local -Credential (Get-Credential 'POC-S2D-BM\Administrator') -Restart -Force
 ```
 
-The first `Remove-Computer` is needed only if the host already joined under the wrong name. A host that has not joined starts at the `Rename-Computer` block. The wrong first attempt created the account `poc-s2d-bm-node` in Active Directory, and the lab owner deletes it by hand. After the last restart, `Get-CimInstance Win32_ComputerSystem` reports the name `POC-S2D-BM-N3` and `PartOfDomain` `True`. <!-- ev: node-join -->
+The first `Remove-Computer` is needed only if the host already joined under the wrong name. A host that has not joined starts at the `Rename-Computer` block. The wrong first attempt created the account `poc-s2d-bm-node` in Active Directory, and the lab owner deletes it by hand. After the last restart, `Get-CimInstance Win32_ComputerSystem` reports the name `POC-S2D-BM-N3` and `PartOfDomain` `True`. 
 
 ## Step 8: Prepare the host
 
@@ -180,7 +179,7 @@ Get-VMSwitch | Format-Table Name,SwitchType,AllowManagementOS -AutoSize
 Get-PhysicalDisk | Where-Object Model -like '*Micron*' | Format-Table DeviceId,CanPool,CannotPoolReason,HealthStatus -AutoSize
 ```
 
-The role install returned `Success` `True` with a restart needed. The switch `vSwitch-External` was `External` with `AllowManagementOS` `True`, and the virtual adapter held the address `10.10.2.10`. The four Micron drives showed `CanPool` `False`, `CannotPoolReason` `Discovery Disabled` and `HealthStatus` `Healthy`. <!-- ev: node-prep -->
+The role install returned `Success` `True` with a restart needed. The switch `vSwitch-External` was `External` with `AllowManagementOS` `True`, and the virtual adapter held the address `10.10.2.10`. The four Micron drives showed `CanPool` `False`, `CannotPoolReason` `Discovery Disabled` and `HealthStatus` `Healthy`. 
 
 ## Step 9: Add the node to the cluster
 
@@ -197,7 +196,7 @@ Invoke-Command -ComputerName $Node1IP -Credential $DomainCred -Authentication Cr
 }
 ```
 
-`Add-ClusterNode` took 81 seconds. Node 3 was `Up`, and the pool claimed the four drives with their data: each held 58 to 59 GB. One minute later all four volumes were `Healthy` and `OK`, no storage job ran, the Health service reported no fault, and the cluster had no site fault domains. A live migration of `TestVM-01` to node 3 took 5 seconds, and a live migration back to node 1 worked. The run took from the stop of the node at 08:34 to healthy volumes at about 09:15. <!-- ev: node-add -->
+`Add-ClusterNode` took 81 seconds. Node 3 was `Up`, and the pool claimed the four drives with their data: each held 58 to 59 GB. One minute later all four volumes were `Healthy` and `OK`, no storage job ran, the Health service reported no fault, and the cluster had no site fault domains. A live migration of `TestVM-01` to node 3 took 5 seconds, and a live migration back to node 1 worked. The run took from the stop of the node at 08:34 to healthy volumes at about 09:15. 
 
 ## What to expect
 

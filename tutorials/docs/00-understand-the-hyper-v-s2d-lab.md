@@ -1,6 +1,5 @@
 # Understand the Hyper-V S2D lab on IBM Cloud bare metal
 
-<!-- evidence: executed -->
 
 Learn what the Hyper-V and Storage Spaces Direct lab on IBM Cloud bare metal builds, its parts, how the servers bill, and which chapter builds which part.
 
@@ -18,7 +17,6 @@ This chapter runs no commands.
 ![The lab in eu-de: a workstation reaches the VPC through the VPN server and the transit gateway, node 1 and the domain controller sit in eu-de-2, node 2 sits in eu-de-3, and the two nodes form one cluster whose pool holds the volume S2D-CSV.](images/00/lab-overview.drawio.svg)
 
 The diagram shows the lab that chapters 10 to 15 build. Callout 1 is the access path: your workstation, the client-to-site VPN server, the transit gateway `tgw-de` and its connection to the VPC `poc-s2d-bm-vpc`. Callout 2 is the three zones, each with a `/24` subnet and a public gateway; `eu-de-1` holds no server. Callout 3 is the domain controller `s2d-bm-dc` at `10.10.1.6`, in the zone of node 1. Callout 4 is the failover cluster `S2D-BM-CLUSTER` with the cluster addresses `10.10.1.50` and `10.10.2.50`. Callout 5 is the pool `S2D on S2D-BM-CLUSTER`, built from the eight NVMe data drives, and the volume `S2D-CSV`. Callout 6 is the security group `poc-s2d-bm-sg`, which allows inbound traffic from `10.0.0.0/8` on every server. [Download the editable diagram](images/00/lab-overview.drawio.svg).
-<!-- ev: diagram -->
 
 ## Terms used in this tutorial
 
@@ -46,7 +44,6 @@ The lab starts as a two-node Hyper-V failover cluster whose VMs live on storage 
 | Storage | The pool `S2D on S2D-BM-CLUSTER` and the volume `S2D-CSV`, a 500 GB two-way mirror | Both nodes |
 
 Caption: Parts of the lab and where they run.
-<!-- ev: lab-parts -->
 
 The lab has no floating IP addresses. You reach every server through a client-to-site VPN and a transit gateway.
 
@@ -55,7 +52,8 @@ Text description of the design: the nodes sit in two subnets in two zones. The d
 ## What a node has
 
 The profile `bx3d-metal-48x256` has two sockets with 24 cores each and 256 GiB of memory. It has one 480 GB NVMe boot drive and four 7,680 GB NVMe data drives, and offers network speeds from 10,000 to 200,000 Mbps. Two nodes give eight data drives and a pool of 55.88 TiB (61.44 TB).
-<!-- ev: capacity --> A two-way mirror keeps two copies of every block, so the usable space is about half of the pool. The lab's own report listed 27.95 TiB.
+
+ A two-way mirror keeps two copies of every block, so the usable space is about half of the pool. The lab's own report listed 27.95 TiB.
 
 Microsoft's S2D requirements list a minimum of two servers and say that every server needs the same number and types of drives. They also say that S2D needs Windows Server Datacenter edition.
 
@@ -66,7 +64,6 @@ IBM bills a bare metal server from the moment it is provisioned. IBM's page says
 A VSI differs. IBM's page says that, except for instances on dedicated hosts, billing is suspended when the instance is powered off, and that persistent storage continues to be billed.
 
 The hourly price of `bx3d-metal-48x256` and `bx2-4x16` in `eu-de` was not available from the IBM global catalog. The catalog's pricing call for both profiles answered "Pricing not available for this object". Read the hourly price of each profile in the IBM Cloud cost estimator or on the provisioning page before you order. The lab has two bare metal servers and one VSI, and the bare metal servers bill until you delete them.
-<!-- ev: price-gap -->
 
 ## The chapters
 
@@ -101,12 +98,16 @@ The hourly price of `bx3d-metal-48x256` and `bx2-4x16` in `eu-de` was not availa
 
 Caption: Chapters of the series.
 
-Chapters 10 to 15 teach the build by hand. The folder `hyper-v-s2d-bm-poc`, which you can download from this page as [hyper-v-s2d-bm-poc.tar.gz](../hyper-v-s2d-bm-poc.tar.gz) or get from the public repository at <https://github.com/commsology/hyper-v>, also holds a script path: `hyper-v-s2d-bm-poc/configure-and-test.ps1` runs chapters 13 to 15 and the VM tests in 11 phases, and its last run of 26 November 2026 ended with the result PASS. The provisioning script `provision.sh` creates the VPC, the two nodes from the stock Windows Server 2025 Datacenter image and the domain controller, so it replaces chapters 11 to 13 for the servers.
+Chapters 10 to 15 teach the build by hand. The folder `hyper-v-s2d-bm-poc`, which you can download from this page as [hyper-v-s2d-bm-poc.tar.gz](../hyper-v-s2d-bm-poc.tar.gz) or get from the public repository at <https://github.com/commsology/hyper-v>, also holds a script path.
+
+The script `hyper-v-s2d-bm-poc/configure-and-test.ps1` runs chapters 13 to 15 and the VM tests in 12 phases. Phases 1 to 11 build and test the cluster, and phase 12 applies the Safe tier of the host hardening script (`-SkipHardening` skips it). The last run of the script, on 26 November 2026, ended with the result PASS. The script has changed since that run and has not run from end to end in its present form. The node restarts after the S2D enable (phase 7) and the hardening (phase 12) are newer than the run.
+
+The provisioning script `provision.sh` creates the VPC, the two nodes from the stock Windows Server 2025 Datacenter image and the domain controller, so it replaces chapters 11 to 13 for the servers.
 
 ## What the lab does not cover
 
 - Windows Admin Center (WAC) in daily use. The lab installed WAC 3.0.0.6 on a management VSI, and its sign-in page answered from an administrator's workstation. Nobody signed in, added the cluster or installed WAC on a node.
-- Patching with Cluster-Aware Updating (CAU). A scan found one update per node, and a self-updating run from node 2 succeeded on both nodes. No update needed installing, so no node was drained or restarted. A run that installs a cumulative update and restarts each node, which would show patching with no VM downtime, was not tested.
+- Parts of patching with Cluster-Aware Updating (CAU). On 9 December 2026 a run installed a cumulative update on all three nodes, restarted one node at a time and moved the clustered VMs by live migration. The VM with a VPC address on node 1's VLAN interface was unreachable for 9 minutes 37 seconds while it ran on other nodes. The firmware step, and a node that does not return during a run, were not tested.
 
 ## Next steps
 

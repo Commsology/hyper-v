@@ -57,6 +57,8 @@ nav:
       - troubleshoot-storage-repair-job-stuck.md
       - troubleshoot-live-migration-fails.md
       - troubleshoot-collect-a-support-bundle.md
+      - troubleshoot-node-quarantined.md
+      - troubleshoot-roles-after-a-drain.md
   - Understand the lab:
       - 00-understand-the-hyper-v-s2d-lab.md
   - Build the lab:

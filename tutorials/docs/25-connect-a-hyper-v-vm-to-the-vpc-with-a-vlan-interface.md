@@ -1,6 +1,5 @@
 # Connect a Hyper-V VM to the VPC with a VLAN interface
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-11-26 -->
 
 Give a Hyper-V VM its own VPC address with a VLAN interface on the external switch, then move it between bare metal servers and keep the address.
 
@@ -58,7 +57,6 @@ ibmcloud is bare-metal-server-network-interface-create poc-s2d-bm-spike-02 --sub
 ```text
 {"id":"<nic-id>","name":"poc-s2d-bm-vm-02-nic","interface_type":"vlan","vlan":100,"allow_interface_to_float":true,"mac_address":"02:00:0B:DF:02:D7","ip":"10.10.1.20","status":"available"}
 ```
-<!-- ev: vlan-nic -->
 
 The interface was `available` with VLAN 100, floating on, the address `10.10.1.20` and the MAC address `02:00:0B:DF:02:D7`. Note the MAC address: step 2 gives it to the VM. Node 1 stayed `running`. The console shows the interface on the server's **Networking** tab:
 
@@ -89,7 +87,6 @@ VMName OperationMode AccessVlanId
 ------ ------------- ------------
               Access          100
 ```
-<!-- ev: adapter -->
 
 The adapter was on `vSwitch-External` with the static MAC address `02000BDF02D7` and access VLAN 100. The VM's settings in Hyper-V Manager show the same:
 
@@ -121,7 +118,6 @@ Packets: Sent = 3, Received = 3, Lost = 0 (0% loss),
 --- 10.10.2.4
 Packets: Sent = 3, Received = 3, Lost = 0 (0% loss),
 ```
-<!-- ev: reach -->
 
 The guest had `10.10.1.20` from VPC DHCP, with the gateway `10.10.1.1`. It reached the domain controller, node 1 and node 2 in the other zone with no loss. From the workstation, through the VPN, `ping -c 3 10.10.1.20` received 3 of 3 replies.
 
@@ -145,7 +141,6 @@ On the replica, turn on live migration with Kerberos, and on node 1 set Kerberos
 Enable-VMMigration
 Set-VMHost -VirtualMachineMigrationAuthenticationType Kerberos -UseAnyNetworkForMigration $true
 ```
-<!-- ev: delegation -->
 
 Both computer accounts listed the four service names in `msDS-AllowedToDelegateTo`, and the replica reported `VirtualMachineMigrationEnabled : True` with `Kerberos`.
 
@@ -164,7 +159,6 @@ ComputerName    Name               State
 ------------    ----               -----
 POC-S2D-BM-REPL poc-s2d-bm-vm-02 Running
 ```
-<!-- ev: move-same-zone -->
 
 The move took 40.8 seconds and the VM was `Running` on the replica. The ping lost one reply, sequence 136, during the move. The VPC moved the VLAN interface by itself: after the move, `ibmcloud is bare-metal-server-network-interfaces poc-s2d-bm-replica` listed `poc-s2d-bm-vm-02-nic`, and node 1 no longer did.
 
@@ -185,7 +179,6 @@ Name             OwnerNode        State
 ----             ---------        -----
 poc-s2d-bm-vm-02 poc-s2d-bm-spik Online
 ```
-<!-- ev: move-back -->
 
 The move back took 70.3 seconds, and the ping running during it lost no replies. The VLAN interface was listed on node 1 again, and the role was `Online`:
 
@@ -204,7 +197,6 @@ Name             OwnerNode  State
 ----             ---------  -----
 poc-s2d-bm-vm-02 s2d-bm-n2 Online
 ```
-<!-- ev: move-other-zone -->
 
 The migration took 8.9 seconds and succeeded, but the VM lost its network: the workstation's ping got no replies, and pings from inside the guest got "Destination host unreachable". The VLAN interface stayed on node 1, because node 2 has no interface in node 1's subnet. Move the VM back to node 1 with the same command and `-Node poc-s2d-bm-spik`; in the lab, the ping then received 10 of 10 replies.
 

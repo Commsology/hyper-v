@@ -1,6 +1,5 @@
 # Add and grow a volume in Storage Spaces Direct on Hyper-V
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-11-26 -->
 
 Create a 200 GB two-way mirror volume on the Hyper-V cluster's Storage Spaces Direct pool, then grow it to 300 GB by resizing its virtual disk and partition.
 
@@ -16,7 +15,6 @@ The volume stays in place after the chapter.
 ![The pool S2D on S2D-BM-CLUSTER holds the volumes S2D-CSV and poc-s2d-bm-vol-02. The virtual disk of the new volume grows from 200 GB to 300 GB, then its partition, then the volume.](images/23/grow-volume.drawio.svg)
 
 The diagram shows the chain from the pool to the volume, in two states. Callout 1 is the pool and the two volumes in it (step 1). Callout 2 is the virtual disk, a two-way mirror of 200 GB with a footprint of 401 GB (steps 2 and 3). Callout 3 is partition 2 of 200 GB; partition 1 is Reserved and is not changed (steps 4 and 5). Callout 4 is the virtual disk after the resize to 300 GB, with a footprint of 601 GB (step 6). Callout 5 is the partition, which stays at 200 GB until the resize in step 8 (steps 7 and 8). Callout 6 is the mount folder under `C:\ClusterStorage` and the sizes on both nodes (step 9). [Download the editable diagram](images/23/grow-volume.drawio.svg).
-<!-- ev: diagram -->
 
 ## Before you begin
 
@@ -47,7 +45,6 @@ FriendlyName          SizeTB AllocatedTB
 ------------          ------ -----------
 S2D on S2D-BM-CLUSTER  55.88        0.05
 ```
-<!-- ev: pool-capacity -->
 
 The pool was 55.88 TB, and 0.05 TB was allocated.
 
@@ -64,8 +61,6 @@ FriendlyName FileSystem DriveType HealthStatus SizeGB SizeRemainingGB
 ------------ ---------- --------- ------------ ------ ---------------
              CSVFS      Fixed     Healthy         200             197
 ```
-<!-- ev: new-volume -->
-<!-- ev: new-volume-cmd -->
 
 The volume was `CSVFS`, `Healthy`, 200 GB, with 197 GB free. The `FriendlyName` column was empty. The name `poc-s2d-bm-vol-02` is on the virtual disk, which step 3 reads.
 
@@ -94,7 +89,6 @@ Name
 poc-s2d-bm-vol-02
 S2D-CSV
 ```
-<!-- ev: check-volume -->
 
 `poc-s2d-bm-vol-02` was `Online`, owned by node 2. Its virtual disk was a `Mirror` with 2 data copies, 200 GB, and a footprint of 401 GB in the pool. A folder with the volume's name was under `C:\ClusterStorage`.
 
@@ -114,7 +108,6 @@ $t = Get-VirtualDisk poc-s2d-bm-vol-02 | Get-StorageTier
 ```text
 tiers returned: 0
 ```
-<!-- ev: tiers -->
 
 The virtual disk returned no tiers. Step 6 resizes it directly.
 
@@ -132,7 +125,6 @@ PartitionNumber Type     SizeGB
               1 Reserved      0
               2 Basic       200
 ```
-<!-- ev: partitions-before -->
 
 Partition 2, type `Basic`, was 200 GB.
 
@@ -150,8 +142,6 @@ FriendlyName      SizeGB FootprintGB HealthStatus OperationalStatus
 ------------      ------ ----------- ------------ -----------------
 poc-s2d-bm-vol-02    300         601 Healthy      OK
 ```
-<!-- ev: resize-vdisk -->
-<!-- ev: footprint-rule -->
 
 The virtual disk was 300 GB with a footprint of 601 GB, and `Healthy`.
 
@@ -174,7 +164,6 @@ PartitionNumber Type  SizeGB
 
 SizeMax GB: 300
 ```
-<!-- ev: partition-max -->
 
 Partition 2 was still 200 GB, and the largest supported size was 300 GB.
 
@@ -193,7 +182,6 @@ PartitionNumber Type     SizeGB
               1 Reserved      0
               2 Basic       300
 ```
-<!-- ev: resize-partition -->
 
 Partition 2 was 300 GB.
 
@@ -217,7 +205,6 @@ DriveType FileSystem HealthStatus SizeGB RemainingGB
 Fixed     CSVFS      Healthy       499.9       487.8
 Fixed     CSVFS      Healthy       299.9       296.6
 ```
-<!-- ev: csv-size -->
 
 The cluster reported `poc-s2d-bm-vol-02` at 299.9 GB with 296.6 GB free, and node 1 listed two `CSVFS` volumes, 499.9 GB and 299.9 GB, both `Healthy`.
 

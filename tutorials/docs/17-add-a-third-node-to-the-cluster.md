@@ -1,6 +1,5 @@
 # Add a third node to the Hyper-V cluster on IBM Cloud
 
-<!-- evidence: blocked reason="the steps ran as separate scripts, not as the page's commands in order; the two IBM Cloud console screenshots are not taken" -->
 
 Add a third bare metal node to the Hyper-V failover cluster on IBM Cloud VPC, let Storage Spaces Direct claim its drives, and create a three-way mirror volume.
 
@@ -43,7 +42,6 @@ The diagram shows the cluster after this chapter. Callout 1 is node 1 in `eu-de-
 ## Why a third node, and which resiliency it allows
 
 Two servers allow a two-way mirror, which keeps two copies and tolerates one failure. A third server allows a three-way mirror, which keeps three copies and tolerates two failures at the same time. Microsoft's table of resiliency types gives these figures, and its page on fault tolerance warns: "If you have more than two servers, we recommend using three-way mirroring instead." ([Fault tolerance and storage efficiency](https://learn.microsoft.com/en-us/windows-server/storage/storage-spaces/fault-tolerance)).
-<!-- ev: fault-table -->
 
 | Resiliency | Storage efficiency | Servers needed | Failures tolerated with 2 servers | Failures tolerated with 3 servers |
 |---|---|---|---|---|
@@ -53,17 +51,14 @@ Two servers allow a two-way mirror, which keeps two copies and tolerates one fai
 Caption: Mirror resiliency on a two-server and a three-server cluster. Source: Microsoft Learn, Fault tolerance and storage efficiency.
 
 Efficiency is the share of the raw capacity that holds data. The pool's raw capacity is 92.17 TB with three nodes. At 50.0% a two-way mirror can hold up to 46.08 TB, and at 33.3% a three-way mirror can hold up to 30.72 TB. Those are upper limits that ignore metadata and any capacity left free. Two nodes with a two-way mirror (61.44 TB raw, up to 30.72 TB) hold as much as three nodes with a three-way mirror.
-<!-- ev: capacity-arithmetic -->
 
 The lab measured the cost of each type on the pool. The 200 GB three-way volume of step 7 took 645,855,707,136 bytes (601.5 GiB) of the pool, which is about three times its size plus metadata. The 300 GB two-way volume `poc-s2d-bm-vol-02` took 645,318,836,224 bytes, about two times its size.
-<!-- ev: footprint -->
 
 ## Three facts about this third node
 
 - **The zone:** the third node is in the same zone as `s2d-bm-n2`, `eu-de-3`. The cluster has three nodes in two zones, and node 3 is in the host subnet of node 2, `10.10.2.0/24`.
 - **The profile:** the node is `mx3d-metal-48x512`, not `bx3d-metal-48x256`, because `bx3d` had no capacity in any zone. A mixed profile works when the CPU model matches. Node 3 has two Intel Xeon Gold 6426Y processors with 12 cores each, the same as node 2, and the same Windows build, 10.0.26100.33828. Microsoft says that processor compatibility mode "enables virtual machine migration between hosts with different processor capabilities", and that its "Compatible across other hosts with the same CPU manufacturer" option sets the VM's CPU features to a minimum so that a running VM can move to hosts with the same CPU manufacturer ([Configure processor compatibility in Hyper-V virtual machines](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/configure-processor-compatibility-mode)). Node 3 has 511.7 GB of memory against 255.7 GB on the other nodes; a VM sees only the memory assigned to it, not the memory of its host. The drives are the same: four Micron 7450 7.68 TB NVMe drives and a 480 GB boot drive.
 - **The zone as a single point:** a zone with two nodes is a single point for those two nodes. If `eu-de-3` fails, nodes 2 and 3 fail together. Node 1 then holds one of the three node votes. The witness holds no vote while three nodes are up (step 9), so the cluster has one vote of three, loses quorum and stops. The pool also loses two of its three fault domains, which is more than any mirror tolerates. If `eu-de-2` fails instead, nodes 2 and 3 hold two of three votes and the cluster stays up. So this layout survives the loss of node 1's zone but not the loss of `eu-de-3`. A three-node cluster that survives the loss of any one zone needs one node in each of three zones. In this lab `eu-de-1` had no capacity for any profile tried. The [zone-failure behaviour](reference-architecture.md#zone-failure-behaviour) section of the reference architecture shows the votes by zone for two nodes.
-<!-- ev: cpu-memory -->
 
 ## Step 1: Order the server with a zone and profile fallback
 
@@ -103,7 +98,6 @@ FAILED in eu-de-2: cannot_start_capacity
 ordered mx3d-metal-48x512 in eu-de-3: <server-id>
 RUNNING eu-de-3 <server-id> 10.10.2.10
 ```
-<!-- ev: order -->
 
 The output shows `cannot_start_capacity` for `mx3d-metal-48x512` in `eu-de-1` and `eu-de-2`, and then `RUNNING` in `eu-de-3` with the address `10.10.2.10`. The profiles `bx3d-metal-48x256` and `bx3d-metal-64x256` failed in all three zones in the lab, so the first lines of your output show those failures. Windows needs several more minutes after `running` to run the user-data; SSH answered about 8 minutes after the server was created.
 
@@ -112,7 +106,6 @@ The IBM Cloud console lists the server under **VPC infrastructure**, **Compute**
 ![IBM Cloud console, Bare metal servers for VPC, region Frankfurt (eu-de): poc-s2d-bm-node-03b with status Running, profile mx3d-metal-48x512 and reserved IP 10.10.2.10, above the other three servers of the VPC poc-s2d-bm-vpc.](images/17/console-bm-list.png)
 
 IBM keeps the name of a deleted server reserved for a while. In the lab a new order with the name `poc-s2d-bm-node-03` was refused with "provided name is not unique" for more than 10 minutes after the delete, so the order uses `poc-s2d-bm-node-03b`.
-<!-- ev: name-reserved -->
 
 ## Step 2: Set the allowed VLANs and IP spoofing on the PCI interface
 
@@ -122,7 +115,6 @@ Give the PCI interface of the new server the same settings as the other nodes (c
 ibmcloud is bare-metal-server-network-interfaces poc-s2d-bm-node-03b --output json | jq -c '.[]|{name,interface_type,allowed_vlans}'
 ibmcloud is bare-metal-server-network-interface-update poc-s2d-bm-node-03b <node-3-pci-interface-name> --name <node-3-pci-interface-name> --allowed-vlans 100,201,202 --allow-ip-spoofing true --output json | jq -c '{name,allowed_vlans,allow_ip_spoofing,status}'
 ```
-<!-- ev: pci-vlans -->
 
 Look at the fields of the update: `allowed_vlans` lists 100, 201 and 202, `allow_ip_spoofing` is `true`, and `status` is `available`. The PCI interface of the new server showed `pending` just after the start and `available` once Windows had booted.
 
@@ -148,7 +140,6 @@ Name             Type TTL Section IPAddress
 ----             ---- --- ------- ---------
 poc-s2d-bm.local A    600 Answer  10.10.1.6
 ```
-<!-- ev: dns-join -->
 
 The output shows the domain name resolving to `10.10.1.6`. When the node answers SSH again, check it:
 
@@ -159,7 +150,6 @@ $c = Get-CimInstance Win32_ComputerSystem; "$($c.Name) domain=$($c.Domain) joine
 ```text
 POC-S2D-BM-N3 domain=poc-s2d-bm.local joined=True
 ```
-<!-- ev: joined -->
 
 Install Hyper-V, Failover Clustering and the file server role, then restart the node.
 
@@ -174,7 +164,6 @@ Success RestartNeeded               ExitCode
 ------- -------------               --------
    True           Yes SuccessRestartRequired
 ```
-<!-- ev: features -->
 
 After the restart, check the roles and the Hyper-V service:
 
@@ -237,7 +226,6 @@ LastTaskResult
 --------------
              0
 ```
-<!-- ev: vswitch -->
 
 The output shows the external switch on the Pensando DSC adapter, the address `10.10.2.10` on the virtual adapter, and the task result `0`. Remove the task: `Unregister-ScheduledTask -TaskName mkvsw -Confirm:$false`.
 
@@ -260,7 +248,6 @@ VirtualMachineMigrationAuthenticationType : CredSSP
 VirtualMachineMigrationPerformanceOption  : Compression
 MaximumVirtualMachineMigrations           : 1
 ```
-<!-- ev: live-migration-host -->
 
 The output shows live migration enabled with CredSSP and compression, one migration at a time, and the node able to receive credentials. Node 2 printed the same values.
 
@@ -287,7 +274,6 @@ Micron_7450_MTFDKCC7T6TFR NVMe    7681501126656    True Healthy
 VMD: 0
 GATE FAILURES: 0
 ```
-<!-- ev: drive-gate -->
 
 The output shows four Micron NVMe data drives that are poolable and healthy, the 480 GB boot drive that is not poolable, no Intel VMD controller, and no gate failures. The count and type of drives match the other two nodes, which Microsoft lists as required for Storage Spaces Direct ([Drive symmetry considerations](https://learn.microsoft.com/en-us/windows-server/storage/storage-spaces/drive-symmetry-considerations)).
 
@@ -318,10 +304,8 @@ HadUnselectedTests, HadFailures, ClusterConditionallyApproved
 Testing has completed for the tests you selected. One or more tests indicate that the configuration is not suitable for clustering. A cluster solution is supported by Microsoft only if you run all cluster validation tests, and all tests succeed (with or without warnings).
 Test report file path: C:\Windows\Temp\node3-validation.htm
 ```
-<!-- ev: validate -->
 
 The output shows one failure, in `Validate Required Services`, and five tests with warnings. `HadUnselectedTests` means that the run did not include every test category. The report's text for the failure names the account: "CLIUSR is not a member of the local Users group" on the new node. The cluster service creates `CLIUSR` when a node joins a cluster, so this failure is expected before the join, and step 5 creates the account.
-<!-- ev: validate-failure -->
 
 The warnings in the report mean the following:
 
@@ -330,7 +314,6 @@ The warnings in the report mean the following:
 - **Network communication:** node 3 reaches node 1 by only one pair of network interfaces. The report says this path is "a single point of failure for communication within the cluster". Each node has one PCI interface.
 - **Cluster network configuration:** `Cluster Network 1` has an inconsistent MTU. Chapter 16 sets jumbo frames on the external switch adapter of each node; this chapter did not set it on node 3.
 - **QoS settings:** on node 3, DCB Willing is `Disabled` and there are 0 QoS traffic classes. On the other nodes DCB Willing is `Enabled` and there is 1 traffic class.
-<!-- ev: validate-warnings -->
 
 ## Step 5: Add the node to the cluster
 
@@ -358,7 +341,6 @@ poc-s2d-bm-spik Node
 s2d-bm-n2       Node
 0
 ```
-<!-- ev: add-node -->
 
 The output shows three nodes `Up` with one vote each, three fault domains of type `Node` and none of type `Site`, and `AutoAssignNodeSite` `0`. Chapter 14, step 9 sets it to `0` so that the cluster creates no sites; the new node, in the subnet of node 2, created none. Failover Cluster Manager shows the nodes under **Nodes**. Look at the **Status** column and the votes.
 
@@ -399,10 +381,8 @@ FriendlyName      HealthStatus OperationalStatus
 S2D-CSV           Healthy      OK
 poc-s2d-bm-vol-02 Healthy      OK
 ```
-<!-- ev: pool -->
 
 The output shows the pool `Healthy` at 92,165,124,390,912 bytes (92.17 TB), up from 61,443,416,260,608 bytes (61.44 TB), with 12 drives, four on each node. The four drives of node 3 report `CanPool False` because they are already in the pool. Both virtual disks are `Healthy`. The drives were claimed about 2 minutes after the join, with no restart. The storage jobs list three `AddPhysicalDisk` jobs with `JobState Exception`; they ended with exception code 51003 in 0 seconds, yet every drive is in the pool, and the virtual disks are `Healthy`.
-<!-- ev: pool-exception -->
 
 Claiming the drives adds them to the pool. Microsoft's page on adding servers says that Storage Spaces Direct "automatically optimizes drive usage after you add drives or servers to the pool", that optimization "starts 15 minutes after you add a new drive to the pool", and that it "runs as a low-priority background operation, so it can take hours or days to complete". The same page says you can start it by hand with `Optimize-StoragePool`, and that its two jobs are called *Optimize* and *Rebalance* ([Adding servers or drives to Storage Spaces Direct](https://learn.microsoft.com/en-us/windows-server/storage/storage-spaces/add-nodes)). Start it by hand from node 1 and read the storage jobs:
 
@@ -419,7 +399,6 @@ Name                           JobState  PercentComplete BytesProcessed BytesTot
 S2D on S2D-BM-CLUSTER-Optimize Completed             100                           00:00:10
 S2D on S2D-BM-CLUSTER-Optimize Completed             100                           00:00:00
 ```
-<!-- ev: rebalance -->
 
 The optimize job completed in about 10 seconds and moved no data. The allocated space on each node's drives was the same before and after: 713.0 GB on `poc-s2d-bm-spik`, 712.3 GB on `s2d-bm-n2` and 213.3 GB on `POC-S2D-BM-N3`. The 213.3 GB on node 3 is the volume `S2D-3WAY` of step 7. The pool was about 3% used, and all three virtual disks stayed `Healthy` and `OK`. Microsoft's page gives no fill level at which the optimization moves data, so why it moved none here is not documented.
 
@@ -457,7 +436,6 @@ C:\ClusterStorage\poc-s2d-bm-vol-02
 C:\ClusterStorage\S2D-3WAY
 C:\ClusterStorage\S2D-CSV
 ```
-<!-- ev: three-way -->
 
 The output shows `S2D-3WAY` as a `Mirror` with `NumberOfDataCopies 3` and `PhysicalDiskRedundancy 2`, `Healthy`, and `Online` with `POC-S2D-BM-N3` as the owner. Its size is 214,748,364,800 bytes (200 GiB) and its footprint on the pool is 645,855,707,136 bytes (601.5 GiB). It is mounted at `C:\ClusterStorage\S2D-3WAY`, named after the volume. `S2D-CSV` is thin provisioned, so its footprint is smaller than twice its size. Microsoft's page on adding servers says that two-way mirrored volumes "cannot be upgraded in-place to three-way mirroring": create a new volume and migrate the data to it.
 
@@ -482,7 +460,6 @@ Invoke-Command -ComputerName $Node1IP -Credential $DomainCred -Authentication Cr
 to N3: 7 s, owner=POC-S2D-BM-N3 state=Online vm=Running
 back: 4 s, owner=poc-s2d-bm-spik state=Online
 ```
-<!-- ev: live-migration -->
 
 The output shows the VM `Running` on `POC-S2D-BM-N3` after 7 seconds, and back on `poc-s2d-bm-spik` after 4 seconds, with the cluster group `Online` both times.
 
@@ -510,12 +487,10 @@ poc-s2d-bm-spik    Up          1             1
 s2d-bm-n2          Up          1             1
 WitnessDynamicWeight=0
 ```
-<!-- ev: quorum -->
 
 The output shows the file share witness still configured, each node with a dynamic weight of 1, and the witness with a dynamic weight of 0. Three nodes are an odd number of votes, so dynamic quorum gives the witness no vote while all three nodes are up.
 
 The witness stays configured. Microsoft's page on quorum witnesses says: "We recommend you always configure a witness if you're using Windows Server 2012 R2 and later. Clusters in later versions of Windows Server automatically manage the witness vote and their nodes vote with Dynamic Quorum." ([Deploy a quorum witness](https://learn.microsoft.com/en-us/windows-server/failover-clustering/deploy-quorum-witness)). Chapter 14, step 8 built the witness when the cluster had two nodes.
-<!-- ev: witness-doc -->
 
 ## Test a node failure on the three-way volume
 
@@ -563,7 +538,6 @@ poc-s2d-bm-vol-02 Healthy      OK
 S2D-3WAY          Warning      Degraded
 wrote 1 GB to S2D-3WAY in 15.2 s, sha256=E944FB2F9202A205
 ```
-<!-- ev: node-down -->
 
 The output shows that node 3 owned no VM roles and was drained in 8 seconds, and that the CSV `S2D-3WAY` moved to `s2d-bm-n2`. With the cluster service stopped, node 3 is `Down` and the other two nodes are `Up`. All three CSVs stay `Online`. `S2D-3WAY` is `Warning` and `Degraded`, because one of its three copies is on the stopped node. The two-way volumes stay `Healthy` and `OK`, because none of their data was on the drives of node 3. The 1 GB file was written to the three-way volume with node 3 down, in 15.2 seconds in a single stream.
 
@@ -605,7 +579,6 @@ poc-s2d-bm-vol-02 Healthy      OK
 S2D-3WAY          Warning      Degraded
 hash match: True
 ```
-<!-- ev: node-up -->
 
 The output shows all three nodes `Up` after the start. The job `S2D-3WAY-Repair` was first listed as `Suspended` at 0 percent, and the volume was still `Warning` and `Degraded` 32 seconds after the resume. A poll about 3 minutes after the resume showed `S2D-3WAY` `Healthy` and `OK`, and the hash of the file matched. Read the volume again until it is `Healthy` before you rely on the third copy:
 
@@ -625,7 +598,7 @@ The test did not take two nodes down at once on the three-way volume. The rebala
 
 ## Next steps
 
-The third server bills from the moment it is created, and powering it off does not stop the billing. IBM's page says: "Your billing charges accrue from provision to cancellation" and "Suspend billing is not supported for dedicated bare metal servers." To stop the billing, delete the server. The teardown chapter of the series is not yet published.
+The third server bills from the moment it is created, and powering it off does not stop the billing. IBM's page says: "Your billing charges accrue from provision to cancellation" and "Suspend billing is not supported for dedicated bare metal servers." To stop the billing, delete the server. [Chapter 90](90-remove-the-hyper-v-lab-and-stop-the-bills.md) removes it.
 
 Next: [Create a highly available VM on a Hyper-V cluster](20-create-a-highly-available-vm.md).
 

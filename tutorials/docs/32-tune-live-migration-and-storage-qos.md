@@ -1,6 +1,5 @@
 # Tune live migration and Storage QoS on the Hyper-V cluster
 
-<!-- evidence: executed -->
 
 Time live migration with each transport, cap it with an SMB limit, run migrations in parallel and create a Storage QoS policy on the shared interface.
 
@@ -17,7 +16,7 @@ Each node has one 100 Gbps interface, and storage mirror writes, live migration,
 
 ![Three kinds of traffic share one 100 Gbps node interface: S2D mirror writes, live migration, and VM and backup traffic. Four settings shape it: the live migration transport, the SMB bandwidth limit, the parallel migration limits and the Storage QoS policy.](images/32/shared-interface.drawio.svg)
 
-The diagram shows the traffic on one node interface and the settings in this chapter. Callout 1 is the live migration transport (step 2). Callout 2 is the SMB bandwidth limit (step 3). Callout 3 is the parallel migration limits (step 4). Callout 4 is the Storage QoS policy (step 5). [Download the editable diagram](images/32/shared-interface.drawio.svg). <!-- ev: diagram -->
+The diagram shows the traffic on one node interface and the settings in this chapter. Callout 1 is the live migration transport (step 2). Callout 2 is the SMB bandwidth limit (step 3). Callout 3 is the parallel migration limits (step 4). Callout 4 is the Storage QoS policy (step 5). [Download the editable diagram](images/32/shared-interface.drawio.svg). 
 
 ## Before you begin
 
@@ -38,7 +37,7 @@ Get-VMHost | Select VirtualMachineMigrationPerformanceOption,MaximumVirtualMachi
 (Get-Cluster).MaximumParallelMigrations
 ```
 
-On the lab cluster the host option reads `Compression`, the host limit reads `1` and the cluster setting reads `1`. <!-- ev: settings -->
+On the lab cluster the host option reads `Compression`, the host limit reads `1` and the cluster setting reads `1`. 
 
 ## Step 2: Compare the transport options
 
@@ -49,7 +48,7 @@ foreach ($n in 'POC-S2D-BM-SPIK','S2D-BM-N2','POC-S2D-BM-N3') { Set-VMHost -Comp
 (Measure-Command { Move-ClusterVirtualMachineRole -Name poc-s2d-bm-vm-01 -Node POC-S2D-BM-N3 -MigrationType Live }).TotalSeconds
 ```
 
-For a VM with 4 GB of memory, the migrations took 4.9, 5.5 and 5.6 seconds with Compression, 6.5, 7 and 8.6 seconds with SMB, and 7.9, 8 and 9.2 seconds with TCP/IP. <!-- ev: transports --> Microsoft's host network guide for Azure Local, a different product, names SMB with RDMA for 5 Gbps or more of available bandwidth and Compression below that ([Host network requirements](https://learn.microsoft.com/en-us/azure/azure-local/concepts/host-network-requirements)). The nodes have no RDMA (`HV-NET-REQD-002`), and Compression was the fastest option here.
+For a VM with 4 GB of memory, the migrations took 4.9, 5.5 and 5.6 seconds with Compression, 6.5, 7 and 8.6 seconds with SMB, and 7.9, 8 and 9.2 seconds with TCP/IP.  Microsoft's host network guide for Azure Local, a different product, names SMB with RDMA for 5 Gbps or more of available bandwidth and Compression below that ([Host network requirements](https://learn.microsoft.com/en-us/azure/azure-local/concepts/host-network-requirements)). The nodes have no RDMA (`HV-NET-REQD-002`), and Compression was the fastest option here.
 
 Do not use a function named `Mv` in your own scripts: `mv` is an alias of `Move-Item` and wins over a function of that name.
 
@@ -64,7 +63,7 @@ foreach ($n in 'POC-S2D-BM-SPIK','S2D-BM-N2','POC-S2D-BM-N3') {
 Get-SmbBandwidthLimit
 ```
 
-The last command shows the category `LiveMigration` and `131072000` bytes per second. Two migrations of the same 4 GB VM with the SMB transport and this limit took 36.8 and 36.7 seconds, against 6.5 to 8.6 seconds without it. <!-- ev: smblimit --> Microsoft's example reserves 50 percent of an adapter for SMB and gives live migration 29 percent of the remainder, and says it is an example ([Host network requirements](https://learn.microsoft.com/en-us/azure/azure-local/concepts/host-network-requirements)). Whether the limit also caps the Compression transport was not tested.
+The last command shows the category `LiveMigration` and `131072000` bytes per second. Two migrations of the same 4 GB VM with the SMB transport and this limit took 36.8 and 36.7 seconds, against 6.5 to 8.6 seconds without it.  Microsoft's example reserves 50 percent of an adapter for SMB and gives live migration 29 percent of the remainder, and says it is an example ([Host network requirements](https://learn.microsoft.com/en-us/azure/azure-local/concepts/host-network-requirements)). Whether the limit also caps the Compression transport was not tested.
 
 Remove the limit and the transport change when you finish:
 
@@ -77,7 +76,7 @@ foreach ($n in 'POC-S2D-BM-SPIK','S2D-BM-N2','POC-S2D-BM-N3') {
 
 ## Step 4: Allow parallel migrations
 
-Move three VMs of 4 GB at once, each as its own job, and time the whole set. With the host limit `MaximumVirtualMachineMigrations` set to 3 and the cluster setting at 1, the set took 19.8 seconds, the same as with the host limit at 1 (17.9 and 18.3 seconds). With the cluster setting `MaximumParallelMigrations` raised to 3 as well, it took 12.0 seconds. <!-- ev: parallel -->
+Move three VMs of 4 GB at once, each as its own job, and time the whole set. With the host limit `MaximumVirtualMachineMigrations` set to 3 and the cluster setting at 1, the set took 19.8 seconds, the same as with the host limit at 1 (17.9 and 18.3 seconds). With the cluster setting `MaximumParallelMigrations` raised to 3 as well, it took 12.0 seconds. 
 
 ```powershell
 (Get-Cluster).MaximumParallelMigrations = 3
@@ -99,7 +98,7 @@ Get-VM -Name TestVM-01 -ComputerName S2D-BM-N2 | Get-VMHardDiskDrive | Set-VMHar
 Get-StorageQosPolicy -Name 'hv-limit-500'
 ```
 
-The policy reports the status `Ok` with `MaximumIops 500` and `MinimumIops 100`, and the attach command returns without an error. The test VM was idle, so `Get-StorageQosFlow` listed no flow for it and the IOPS limit was not measured. <!-- ev: qos --> Microsoft lists Hyper-V on Cluster Shared Volumes as a supported Storage QoS scenario; its Storage QoS page is written for Windows Server 2016 ([Storage QoS overview](https://learn.microsoft.com/en-us/windows-server/storage/storage-qos/storage-qos-overview)).
+The policy reports the status `Ok` with `MaximumIops 500` and `MinimumIops 100`, and the attach command returns without an error. The test VM was idle, so `Get-StorageQosFlow` listed no flow for it and the IOPS limit was not measured.  Microsoft lists Hyper-V on Cluster Shared Volumes as a supported Storage QoS scenario; its Storage QoS page is written for Windows Server 2016 ([Storage QoS overview](https://learn.microsoft.com/en-us/windows-server/storage/storage-qos/storage-qos-overview)).
 
 Detach and remove the policy when you finish:
 

@@ -1,6 +1,5 @@
 # Add a second domain controller and test with one down
 
-<!-- evidence: executed -->
 
 Add a second domain controller in another zone, set IBM's NTP server as the time source, and test the cluster with one and with both domain controllers stopped.
 
@@ -15,7 +14,7 @@ By the end of this chapter you will have:
 
 ![The first domain controller in eu-de-2 and the second in eu-de-1 replicate with each other. The three nodes use both as DNS servers. The first domain controller takes its time from IBM's NTP server.](images/34/two-domain-controllers.drawio.svg)
 
-The diagram shows the design. Callout 1 is the first domain controller, which holds the PDC emulator role (step 4). Callout 2 is the second domain controller (steps 1 and 2). Callout 3 is the three nodes and their DNS servers (step 3). Callout 4 is the time source (step 4). [Download the editable diagram](images/34/two-domain-controllers.drawio.svg). <!-- ev: diagram -->
+The diagram shows the design. Callout 1 is the first domain controller, which holds the PDC emulator role (step 4). Callout 2 is the second domain controller (steps 1 and 2). Callout 3 is the three nodes and their DNS servers (step 3). Callout 4 is the time source (step 4). [Download the editable diagram](images/34/two-domain-controllers.drawio.svg). 
 
 ## Before you begin
 
@@ -42,7 +41,7 @@ ibmcloud is instance-create poc-s2d-bm-dc-02 poc-s2d-bm-vpc eu-de-1 bx2-4x16 poc
   --resource-group-name poc-s2d-bm-rg --output json
 ```
 
-The instance got the address `10.10.0.13` and the status `running` about 3 minutes later. Port 3389 answered about 12 minutes after the order and ports 22 and 5985 about 14 minutes after it, so wait for SSH before the next step. <!-- ev: order -->
+The instance got the address `10.10.0.13` and the status `running` about 3 minutes later. Port 3389 answered about 12 minutes after the order and ports 22 and 5985 about 14 minutes after it, so wait for SSH before the next step. 
 
 ## Step 2: Promote the server
 
@@ -54,7 +53,7 @@ Install-WindowsFeature AD-Domain-Services,DNS -IncludeManagementTools
 Install-ADDSDomainController -DomainName poc-s2d-bm.local -Credential $cred -SafeModeAdministratorPassword $safeMode -InstallDns:$true -Force:$true
 ```
 
-`$cred` holds `POC-S2D-BM\Administrator` and its password, and `$safeMode` is a secure string. The last command ends with `Operation completed successfully` and `Status Success`, and the server restarts. From the first domain controller, `Get-ADDomainController -Filter *` then lists both servers, and `repadmin /replsummary` lists both with `0 / 5` failures. <!-- ev: promote -->
+`$cred` holds `POC-S2D-BM\Administrator` and its password, and `$safeMode` is a secure string. The last command ends with `Operation completed successfully` and `Status Success`, and the server restarts. From the first domain controller, `Get-ADDomainController -Filter *` then lists both servers, and `repadmin /replsummary` lists both with `0 / 5` failures. 
 
 ## Step 3: Set both DNS servers
 
@@ -65,7 +64,7 @@ Add-DnsServerResourceRecord -ZoneName poc-s2d-bm.local -NS -Name '@' -NameServer
 Set-DnsClientServerAddress -InterfaceIndex <index> -ServerAddresses '10.10.1.6','10.10.0.13'
 ```
 
-Run the second command on each node with the index of `vEthernet (vSwitch-External)`. On the first domain controller use `127.0.0.1`,`10.10.0.13`, and on the second `127.0.0.1`,`10.10.1.6`. Before this step each node had only `10.10.1.6`, so the second domain controller would not have served any client. <!-- ev: dns -->
+Run the second command on each node with the index of `vEthernet (vSwitch-External)`. On the first domain controller use `127.0.0.1`,`10.10.0.13`, and on the second `127.0.0.1`,`10.10.1.6`. Before this step each node had only `10.10.1.6`, so the second domain controller would not have served any client. 
 
 ## Step 4: Set the time source
 
@@ -79,7 +78,7 @@ w32tm /resync /force
 w32tm /query /source
 ```
 
-Before the change the source was `time.windows.com`. After it, the source reads `time.adn.networklayer.com,0x8`, the status shows stratum 3 with the reference `161.26.0.6`, and a `w32tm /stripchart` against the server showed an offset of 0.016 seconds. The nodes' source reads `161.26.0.6`, and the second domain controller's source reads the first. After a restart of the first domain controller, `w32tm /query /source` read `Local CMOS Clock` for the first minute and `time.adn.networklayer.com,0x8` after the first synchronization. <!-- ev: time -->
+Before the change the source was `time.windows.com`. After it, the source reads `time.adn.networklayer.com,0x8`, the status shows stratum 3 with the reference `161.26.0.6`, and a `w32tm /stripchart` against the server showed an offset of 0.016 seconds. The nodes' source reads `161.26.0.6`, and the second domain controller's source reads the first. After a restart of the first domain controller, `w32tm /query /source` read `Local CMOS Clock` for the first minute and `time.adn.networklayer.com,0x8` after the first synchronization. 
 
 ## Step 5: Stop the first domain controller
 
@@ -95,7 +94,7 @@ Resolve-DnsName S2D-BM-CLUSTER.poc-s2d-bm.local -Type A
 Get-ClusterNode; Get-ClusterSharedVolume; klist purge; Invoke-Command -ComputerName poc-s2d-bm-spik -ScriptBlock { $env:COMPUTERNAME }
 ```
 
-With both domain controllers up, the node found `s2d-bm-dc`. With the first stopped, it found `poc-s2d-bm-dc-0` at `10.10.0.13`, the cluster name still resolved to `10.10.2.50`, all three nodes were `Up`, the volumes were `Online`, the VMs were `Online`, and the remote call with a new Kerberos ticket succeeded. The first SSH sign-in to a node with a domain account timed out in the banner exchange after 15 seconds; with a 90 second timeout it succeeded. <!-- ev: onedown -->
+With both domain controllers up, the node found `s2d-bm-dc`. With the first stopped, it found `poc-s2d-bm-dc-0` at `10.10.0.13`, the cluster name still resolved to `10.10.2.50`, all three nodes were `Up`, the volumes were `Online`, the VMs were `Online`, and the remote call with a new Kerberos ticket succeeded. The first SSH sign-in to a node with a domain account timed out in the banner exchange after 15 seconds; with a 90 second timeout it succeeded. 
 
 ## Step 6: Stop both domain controllers
 
@@ -105,7 +104,7 @@ Stop the second domain controller as well and run the same checks. Sign in to th
 ibmcloud is instance-stop poc-s2d-bm-dc-02 -f
 ```
 
-With both stopped, `nltest` reported `ERROR_NO_SUCH_DOMAIN` and the DNS name did not resolve. The nodes stayed `Up`, the volumes `Online` and the VMs `Online`. After `klist purge`, the remote call to node 1 returned "This operation returned because the timeout period expired", and a live migration of a test VM failed with "Migration failed. Please check the event log for related events". Signing in to a node with the domain account failed at once. <!-- ev: bothdown -->
+With both stopped, `nltest` reported `ERROR_NO_SUCH_DOMAIN` and the DNS name did not resolve. The nodes stayed `Up`, the volumes `Online` and the VMs `Online`. After `klist purge`, the remote call to node 1 returned "This operation returned because the timeout period expired", and a live migration of a test VM failed with "Migration failed. Please check the event log for related events". Signing in to a node with the domain account failed at once. 
 
 ## Step 7: Start the domain controllers and recover
 
@@ -114,7 +113,7 @@ ibmcloud is instance-start s2d-bm-dc
 ibmcloud is instance-start poc-s2d-bm-dc-02
 ```
 
-Both instances were `running` 27 seconds after the start commands. The first successful `nltest /dsgetdc` came at 23:58:27, 94 seconds after the start commands. After that the DC lookup, the cluster name, the Kerberos call and `repadmin /replsummary` (0 failures) worked as before. <!-- ev: recovery -->
+Both instances were `running` 27 seconds after the start commands. The first successful `nltest /dsgetdc` came at 23:58:27, 94 seconds after the start commands. After that the DC lookup, the cluster name, the Kerberos call and `repadmin /replsummary` (0 failures) worked as before. 
 
 ## If it fails
 

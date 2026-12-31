@@ -1,6 +1,5 @@
 # Install a Windows guest in a Hyper-V VM without the console
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-11-26 -->
 
 Build a bootable Windows Server 2025 VM disk straight from the ISO with DISM and an unattend file, start the VM, and run commands in it with PowerShell Direct.
 
@@ -16,7 +15,6 @@ Chapter 20 boots a VM from the ISO and stops at the Windows Setup screen, becaus
 ![Seven steps on node 1: mount the ISO, create the VHDX, apply the Windows image and the boot files, write the unattend file, start the VM, run a command in the guest with PowerShell Direct, and register the VM as a cluster role.](images/24/unattended-install.drawio.svg)
 
 The diagram shows the install flow, which runs on node 1 and never starts Windows Setup. The numbers are the steps of this chapter. Step 1 mounts the ISO and reads its four images. Step 2 creates the 60 GB VHDX with its partitions. Step 3 applies image 1 and runs `bcdboot`. Step 4 writes the unattend file. Step 5 creates and starts the VM. Step 6 runs a command in the guest with PowerShell Direct. Step 7 registers the VM as a cluster role. [Download the editable diagram](images/24/unattended-install.drawio.svg).
-<!-- ev: diagram -->
 
 ## Before you begin
 
@@ -54,7 +52,6 @@ ImageIndex ImageName                                                      SizeGB
          3 Windows Server 2025 Datacenter Evaluation                        10.5
          4 Windows Server 2025 Datacenter Evaluation (Desktop Experience)     23
 ```
-<!-- ev: images -->
 
 The ISO held four images. Image 1, Standard Evaluation without the desktop (Server Core), is the smallest, at 10.5 GB.
 
@@ -84,7 +81,6 @@ PartitionNumber DriveLetter Type     SizeGB
               2           E System     0.25
               3           F Basic     59.73
 ```
-<!-- ev: partitions -->
 
 The disk had three partitions: the reserved partition, the EFI system partition as `E:` and the Windows partition as `F:`, 59.73 GB.
 
@@ -106,7 +102,6 @@ bcdboot "${win}:\Windows" /s "${sys}:" /f UEFI
 applied in 2.2 minutes
 Boot files successfully created.
 ```
-<!-- ev: apply -->
 
 The image was applied in 2.2 minutes, and `bcdboot` reported `Boot files successfully created`.
 
@@ -164,10 +159,8 @@ unattend.xml   1244
 
 VHDX and ISO dismounted
 ```
-<!-- ev: unattend -->
 
 The file `unattend.xml` was 1,244 bytes, and the VHDX and the ISO were dismounted. The password is in the VHDX in plain text until the guest's first start. After that start, the guest's copy of `C:\Windows\Panther\unattend.xml` showed `<AdministratorPassword>*SENSITIVE*DATA*DELETED*</AdministratorPassword>` in place of the password.
-<!-- ev: unattend-masked -->
 
 ## Step 5: Create and start the VM
 
@@ -185,7 +178,6 @@ Name               State ProcessorCount MemoryAssigned
 ----               ----- -------------- --------------
 poc-s2d-bm-vm-02 Running              2     4294967296
 ```
-<!-- ev: vm -->
 
 The VM was `Running` with 2 processors and 4 GB of memory.
 
@@ -213,7 +205,6 @@ Computer : POC-S2D-BM-VM02
 Caption  : Microsoft Windows Server 2025 Standard Evaluation
 Build    : 10.0.26100.0
 ```
-<!-- ev: psdirect -->
 
 The guest answered 1.1 minutes after it started. Its computer name was `POC-S2D-BM-VM02`, from the unattend file, and it ran Windows Server 2025 Standard Evaluation, build 26100. The guest's own screen, read from the host through the VM's video device, showed the Server Core sign-in prompt:
 
@@ -232,7 +223,6 @@ Name             OwnerNode        State
 ----             ---------        -----
 poc-s2d-bm-vm-02 poc-s2d-bm-spik Online
 ```
-<!-- ev: role -->
 
 The role `poc-s2d-bm-vm-02` was `Online` on node 1. Hyper-V Manager on node 1 lists the VM as running:
 

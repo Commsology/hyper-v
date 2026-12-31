@@ -1,6 +1,5 @@
 # Order bare metal nodes with the Windows Datacenter image
 
-<!-- evidence: executed -->
 
 Order two bare metal servers in two zones with IBM's Windows Server 2025 Datacenter image, handle a zone with no capacity, and log in over SSH.
 
@@ -17,12 +16,10 @@ By the end of this chapter you will have:
 This chapter does not create the domain controller. Chapter 13 does.
 
 The [Terraform configuration](https://github.com/commsology/hyper-v/tree/main/hyper-v-s2d-bm-poc/terraform) orders the two nodes in the zones set by its `node_zones` variable, with the same image, user data, security group, VLAN list and IP spoofing setting.
-<!-- ev: terraform -->
 
 ![One bare metal node of the profile bx3d-metal-48x256: two sockets, 256 GiB of memory, a 480 GB NVMe boot drive, four 7,680 GB NVMe data drives and a PCI interface in the subnet, with the security group set at order and the user-data read from the metadata service.](images/12/bare-metal-node.drawio.svg)
 
 The diagram shows node 1; node 2 is ordered the same way in `eu-de-3`. On the left are the three inputs of the order: callout 1 is the Datacenter image (step 2), callout 2 is the user-data file (step 3) and callout 3 is the order command (steps 4, 6 and 8). Callout 4 is the metadata service, which gives the user-data to the server at first boot. Callout 5 is the PCI interface, which takes its address from the subnet `poc-s2d-bm-subnet-2` and carries the security group `poc-s2d-bm-sg`. Callout 6 is the 480 GB NVMe boot drive. Callout 7 is the four 7,680 GB NVMe data drives that chapter 15 pools. [Download the editable diagram](images/12/bare-metal-node.drawio.svg).
-<!-- ev: diagram -->
 
 ## Before you begin
 
@@ -81,7 +78,6 @@ Supported trusted platform module modes    tpm_2
 Status                                     -
 Reservation Terms                          one_year,three_year
 ```
-<!-- ev: profile -->
 
 The output shows one 480 GB NVMe drive and four 7,680 GB NVMe drives. The field `Available capacity in zones` shows `-` here. Read it before you order: `ibmcloud is bare-metal-server-profiles` lists it for every profile. Step 5 shows what happens when a zone has no capacity.
 
@@ -98,7 +94,6 @@ ibmcloud is images --visibility public --output json \
 ibm-windows-server-2025-full-datacenter-amd64-7	<datacenter-image-id>	available	windows-2025-dc-amd64
 ibm-windows-server-2025-full-standard-amd64-19	<standard-image-id>	available	windows-2025-amd64
 ```
-<!-- ev: images -->
 
 The output lists the Datacenter image `windows-2025-dc-amd64` and the Standard image `windows-2025-amd64`, both `available`. The numbers at the end of the names change when IBM publishes a new version. Chapter 13 uses the Standard image for the domain controller. Store the Datacenter ID:
 
@@ -139,7 +134,6 @@ icacls 'C:\ProgramData\ssh\administrators_authorized_keys' /inheritance:r /grant
 New-NetFirewallRule -DisplayName 'SSH' -Direction Inbound -Protocol TCP -LocalPort 22 -Action Allow -ErrorAction SilentlyContinue
 Restart-Service sshd
 ```
-<!-- ev: userdata -->
 
 Three details of this file matter:
 
@@ -167,7 +161,6 @@ echo "$out" | jq -r '[.status, .primary_network_interface.primary_ip.address] | 
 ```text
 pending	10.10.0.4
 ```
-<!-- ev: order-fail -->
 
 The output shows the status `pending` and the address `10.10.0.4`. The order was accepted, which does not mean the hardware exists. Read the status again in step 5.
 
@@ -195,7 +188,6 @@ ibmcloud is bare-metal-server $BM --output json \
   "health_reasons": []
 }
 ```
-<!-- ev: capacity-failed -->
 
 The output shows `status failed` and the reason code `cannot_start_capacity`. The profile was offered in `eu-de-1`, and the zone had no free hardware of it. The server that failed is still listed in your account until you delete it.
 
@@ -219,7 +211,6 @@ sleep 60; ibmcloud is bare-metal-server $BM1 --output json | jq -c '{status, sta
 pending	10.10.1.4
 {"status":"pending","status_reasons":[]}
 ```
-<!-- ev: order-node1 -->
 
 The output shows `pending`, the address `10.10.1.4` and no status reason after 60 seconds. Node 1 is the server `poc-s2d-bm-spike-02`. Its Windows computer name is `POC-S2D-BM-SPIK`, the first 15 characters of the server name.
 
@@ -244,7 +235,6 @@ echo "running after ${el}m"
 ```text
 running after 11m
 ```
-<!-- ev: running -->
 
 The output shows that node 1 reached `running` 11 minutes after the poll started. Windows needs more time after that to run the user-data. The **Overview** page of the server in the console shows the image and the profile that the order used. Look at the `Image` and `Profile details` panels.
 
@@ -268,14 +258,12 @@ sleep 120; ibmcloud is bare-metal-server $BM2 --output json \
 ```text
 {"status":"pending","status_reasons":[],"ip":"10.10.2.4"}
 ```
-<!-- ev: order-node2 -->
 
 The output shows `pending` and the address `10.10.2.4` after two minutes. A failed order looked like this in `eu-de-2` for the second profile:
 
 ```text
 {"status":"failed","status_reasons":[{"code":"cannot_start_capacity","message":"Insufficient capacity within the selected zone"}],"ip":"10.10.1.5"}
 ```
-<!-- ev: capacity-failed-2 -->
 
 Both nodes need the same profile, because Storage Spaces Direct needs the same number and type of drives in every server. Microsoft's drive symmetry page lists "Same number of each type in every server" as required. Poll node 2 with the loop from step 7 until it prints `running`. In the run node 2 reached `running` 10 minutes after the poll started.
 
@@ -290,7 +278,6 @@ ssh -i "$HOME/.ssh/hyperv-lab" -o IdentitiesOnly=yes Administrator@10.10.2.4 'ho
 ```text
 s2d-bm-n2
 ```
-<!-- ev: ssh -->
 
 The output shows the computer name `s2d-bm-n2`. In the run, the WinRM port 5985 of node 2 opened 19 minutes after the poll started, which is about 9 minutes after the status `running`.
 
@@ -303,7 +290,7 @@ The output shows the computer name `s2d-bm-n2`. In the run, the WinRM port 5985 
 
 ## Next steps
 
-Both servers bill from the moment they are created, and powering them off does not stop the billing. IBM's page says: "Your billing charges accrue from provision to cancellation" and "Suspend billing is not supported for dedicated bare metal servers." To stop the billing, delete the servers. The teardown chapter of the series is not yet published.
+Both servers bill from the moment they are created, and powering them off does not stop the billing. IBM's page says: "Your billing charges accrue from provision to cancellation" and "Suspend billing is not supported for dedicated bare metal servers." To stop the billing, delete the servers. [Chapter 90](90-remove-the-hyper-v-lab-and-stop-the-bills.md) removes them.
 
 Next: [Create an Active Directory domain controller on a VPC VSI](13-create-an-active-directory-domain-controller.md).
 

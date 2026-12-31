@@ -1,6 +1,5 @@
 # Why is a storage repair job stuck at Suspended?
 
-<!-- evidence: executed -->
 
 A storage repair job stays Suspended at 0% and a volume stays Degraded after a node is drained or its drives are retired. This page gives the causes and fixes.
 
@@ -28,16 +27,16 @@ Get-VirtualDisk | Format-Table FriendlyName,ResiliencySettingName,NumberOfDataCo
 
 On the lab cluster, two situations left repair jobs in the `Suspended` state at 0%:
 
-- After `Suspend-ClusterNode -Drain` and `Remove-ClusterNode -CleanUpDisks -Force` on node 3, the jobs `S2D-CSV-Repair` and `ClusterPerformanceHistory-Repair` stayed `Suspended` for more than 12 minutes. The node stayed `Paused`, its drives showed `In Maintenance Mode`, and `S2D-CSV` showed `Warning` and `Degraded`. The Health service reported "Parts of the virtual disk have one available copy of data". <!-- ev: drain -->
-- After all four drives of node 3 were set to `Retired`, the repair jobs `S2D-3WAY-Repair` and `ClusterPerformanceHistory-Repair` stayed `Suspended` at 0% for more than 10 minutes. `Remove-PhysicalDisk` for the four drives did not complete. <!-- ev: retire -->
+- After `Suspend-ClusterNode -Drain` and `Remove-ClusterNode -CleanUpDisks -Force` on node 3, the jobs `S2D-CSV-Repair` and `ClusterPerformanceHistory-Repair` stayed `Suspended` for more than 12 minutes. The node stayed `Paused`, its drives showed `In Maintenance Mode`, and `S2D-CSV` showed `Warning` and `Degraded`. The Health service reported "Parts of the virtual disk have one available copy of data". 
+- After all four drives of node 3 were set to `Retired`, the repair jobs `S2D-3WAY-Repair` and `ClusterPerformanceHistory-Repair` stayed `Suspended` at 0% for more than 10 minutes. `Remove-PhysicalDisk` for the four drives did not complete. 
 
-On a healthy cluster no repair job is listed, and every volume reads `Healthy` and `OK`. <!-- ev: healthy -->
+On a healthy cluster no repair job is listed, and every volume reads `Healthy` and `OK`. 
 
 ## Why it's happening
 
-A drain puts the node's drives into storage maintenance mode, and a repair does not run while the drives of the node are in that mode. A two-way volume has one copy of some data for as long as the node is out, and the Health service reports it. <!-- ev: drain -->
+A drain puts the node's drives into storage maintenance mode, and a repair does not run while the drives of the node are in that mode. A two-way volume has one copy of some data for as long as the node is out, and the Health service reports it. 
 
-A three-way volume needs a third node to hold its third copy. With all four drives of node 3 retired, only two nodes could hold copies, so the repair of a three-way volume could not finish. The two-way volumes were repaired in the same run. <!-- ev: retire -->
+A three-way volume needs a third node to hold its third copy. With all four drives of node 3 retired, only two nodes could hold copies, so the repair of a three-way volume could not finish. The two-way volumes were repaired in the same run. 
 
 ## How to fix it
 
@@ -56,7 +55,7 @@ A three-way volume needs a third node to hold its third copy. With all four driv
    Resume-ClusterNode -Name POC-S2D-BM-N3 -Failback NoFailback
    ```
 
-   `-Failback NoFailback` keeps the VMs on the nodes they moved to. <!-- ev: resume -->
+   `-Failback NoFailback` keeps the VMs on the nodes they moved to. 
 
 3. If the drives of a node are `Retired` and a three-way volume exists, set each retired drive back to automatic use. On the lab cluster this stopped the evacuation, the pool started its own `Optimize` job, and that job moved data back to the drives of node 3:
 
@@ -64,11 +63,11 @@ A three-way volume needs a third node to hold its third copy. With all four driv
    Set-PhysicalDisk -InputObject $disk -Usage AutoSelect
    ```
 
-   `$disk` is one retired drive from `Get-PhysicalDisk`. <!-- ev: autoselect -->
+   `$disk` is one retired drive from `Get-PhysicalDisk`. 
 
 4. To take a node out for a rebuild, shut it down and evict it without `-CleanUpDisks`, as in [chapter 39](39-replace-a-drive-and-rebuild-a-node-in-the-cluster.md). The design requirements `HV-STO-REQD-010` and `HV-STO-REQD-011` in the [reference architecture](reference-architecture.md#storage) record this.
 
-A repair job that shows `Completed` at 100% needs no action. On the lab cluster, `Repair-VirtualDisk -FriendlyName S2D-3WAY -AsJob` on a healthy volume completed after 5 seconds with nothing to repair. <!-- ev: nothing-to-repair -->
+A repair job that shows `Completed` at 100% needs no action. On the lab cluster, `Repair-VirtualDisk -FriendlyName S2D-3WAY -AsJob` on a healthy volume completed after 5 seconds with nothing to repair. 
 
 ## Next steps
 

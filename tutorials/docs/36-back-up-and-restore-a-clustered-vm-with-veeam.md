@@ -1,6 +1,5 @@
 # Back up and restore a clustered Hyper-V VM with Veeam VBR
 
-<!-- evidence: executed -->
 
 Back up a clustered VM with Veeam VBR through a node drain and a live migration, then restore it to another node or over itself.
 
@@ -16,7 +15,7 @@ By the end of this chapter you will have:
 
 ![The VBR server in the vbr131-lab-vpc VPC runs the job vbr-hv-clu to a repository. In the cluster S2D-BM-CLUSTER in the poc-s2d-bm-vpc VPC, the VM vbr-hv-clu-lin01 moves from the node poc-s2d-bm-spik to the node s2d-bm-n2 during a node drain and during a live migration. Three restores are shown: to the other node with a new VM ID, over the original VM, and to another node with the original VM ID.](images/36/backup-and-restore.drawio.svg)
 
-The diagram shows the backup and the restores. Callout 1 is the backup of the VM through the on-host proxy of the node that owns it (steps 3 to 5). Callouts 2 and 3 are the drain and the live migration that moved the VM from the first node to the second (steps 4 and 5). Callout 4 is the restore to the other node (step 6). Callout 5 is the restore over the original VM (step 7). The restore without a number is the restore that keeps the VM ID on another node, described after the steps. [Download the editable diagram](images/36/backup-and-restore.drawio.svg). <!-- ev: diagram -->
+The diagram shows the backup and the restores. Callout 1 is the backup of the VM through the on-host proxy of the node that owns it (steps 3 to 5). Callouts 2 and 3 are the drain and the live migration that moved the VM from the first node to the second (steps 4 and 5). Callout 4 is the restore to the other node (step 6). Callout 5 is the restore over the original VM (step 7). The restore without a number is the restore that keeps the VM ID on another node, described after the steps. [Download the editable diagram](images/36/backup-and-restore.drawio.svg). 
 
 ## Before you begin
 
@@ -49,9 +48,9 @@ Get-DnsClientNrptRule | Select-Object Namespace, NameServers
 (Get-DnsClientGlobalSetting).SuffixSearchList
 ```
 
-The NRPT rule has the namespaces `.poc-s2d-bm.local` and `poc-s2d-bm.local` and the name server `10.10.1.6`. The search list is `poc-s2d-bm.local`. Without the suffix, adding the cluster failed with `Failed to resolve host name or IP address poc-s2d-bm-spik`. <!-- ev: bkp-dns -->
+The NRPT rule has the namespaces `.poc-s2d-bm.local` and `poc-s2d-bm.local` and the name server `10.10.1.6`. The search list is `poc-s2d-bm.local`. Without the suffix, adding the cluster failed with `Failed to resolve host name or IP address poc-s2d-bm-spik`. 
 
-The cluster has one IP address for each node subnet, `10.10.1.50` and `10.10.2.50`. Through `tgw-de` they were not reachable at first, and adding the cluster failed with `Failed to connect to cluster ... The RPC server is unavailable`. The lab owner allowed IP spoofing on the node network interfaces, so that a node can answer for the cluster IP. The owner also added a `/32` route for each cluster IP to its node, in the VPC default routing table and in a transit gateway ingress routing table. The VBR security group allows TCP 2500-3300, 6160-6170 and 10001-10006 inbound from `10.10.0.0/16`, the ports that Veeam's data movers and services use. <!-- ev: bkp-network -->
+The cluster has one IP address for each node subnet, `10.10.1.50` and `10.10.2.50`. Through `tgw-de` they were not reachable at first, and adding the cluster failed with `Failed to connect to cluster ... The RPC server is unavailable`. The lab owner allowed IP spoofing on the node network interfaces, so that a node can answer for the cluster IP. The owner also added a `/32` route for each cluster IP to its node, in the VPC default routing table and in a transit gateway ingress routing table. The VBR security group allows TCP 2500-3300, 6160-6170 and 10001-10006 inbound from `10.10.0.0/16`, the ports that Veeam's data movers and services use. 
 
 ## Step 2: Add the cluster to VBR
 
@@ -60,11 +59,11 @@ Import-Module Veeam.Backup.PowerShell
 Add-VBRHvCluster -Name S2D-BM-CLUSTER.poc-s2d-bm.local -Credentials $domainAdmin
 ```
 
-The command succeeded. In the console, **Backup Infrastructure > Managed Servers > Microsoft Hyper-V** lists the cluster with the type `Microsoft Hyper-V cluster`. <!-- ev: bkp-add -->
+The command succeeded. In the console, **Backup Infrastructure > Managed Servers > Microsoft Hyper-V** lists the cluster with the type `Microsoft Hyper-V cluster`. 
 
 ![Managed Servers, Microsoft Hyper-V, listing the standalone host poc-s2d-bm-repl and the cluster S2D-BM-CLUSTER](images/36/53-hyper-v-managed-servers.png)
 
-**Inventory** lists the nodes. Expand **Microsoft Hyper-V > Hyper-V Clusters > S2D-BM-CLUSTER** to see `poc-s2d-bm-spik` and `s2d-bm-n2`, and the cluster's VMs on the right. <!-- ev: bkp-add -->
+**Inventory** lists the nodes. Expand **Microsoft Hyper-V > Hyper-V Clusters > S2D-BM-CLUSTER** to see `poc-s2d-bm-spik` and `s2d-bm-n2`, and the cluster's VMs on the right. 
 
 ![Inventory tree with the cluster S2D-BM-CLUSTER, its two nodes and the standalone host](images/36/53-hyper-v-cluster-nodes.png)
 
@@ -78,7 +77,7 @@ Add-VBRHvBackupJob -Name vbr-hv-clu -Entity $vm -BackupRepository (Get-VBRBackup
 Start-VBRJob -Job (Get-VBRJob -Name vbr-hv-clu)
 ```
 
-VBR found the VM through the cluster, as `S2D-BM-CLUSTER.poc-s2d-bm.local\vbr-hv-clu-lin01`. The first run was a full backup that took 2 minutes and read the disks through `poc-s2d-bm-spik (onhost)`, the node that owned the VM. <!-- ev: bkp-first -->
+VBR found the VM through the cluster, as `S2D-BM-CLUSTER.poc-s2d-bm.local\vbr-hv-clu-lin01`. The first run was a full backup that took 2 minutes and read the disks through `poc-s2d-bm-spik (onhost)`, the node that owned the VM. 
 
 ## Step 4: Drain the node and back up
 
@@ -93,9 +92,9 @@ Start-VBRJob -Job (Get-VBRJob -Name vbr-hv-clu)
 Resume-ClusterNode -Name poc-s2d-bm-spik -Failback Immediate
 ```
 
-The drain took 260 seconds and moved all eight VM roles to `s2d-bm-n2`. `vbr-hv-clu-lin01` moved with a pause of 1.3 seconds. With the node paused, an incremental backup ended with `Success` in 70 seconds, through `s2d-bm-n2 (onhost)`, with changed block tracking. <!-- ev: bkp-drain -->
+The drain took 260 seconds and moved all eight VM roles to `s2d-bm-n2`. `vbr-hv-clu-lin01` moved with a pause of 1.3 seconds. With the node paused, an incremental backup ended with `Success` in 70 seconds, through `s2d-bm-n2 (onhost)`, with changed block tracking. 
 
-After the resume, with `-Failback Immediate`, five of the eight VM roles were back on `poc-s2d-bm-spik` after 10 minutes and three stayed on `s2d-bm-n2`. No VM role had preferred owners. `Move-ClusterVirtualMachineRole -Node poc-s2d-bm-spik -MigrationType Live` moved each of the three back in 3 to 4 seconds. <!-- ev: bkp-failback -->
+After the resume, with `-Failback Immediate`, five of the eight VM roles were back on `poc-s2d-bm-spik` after 10 minutes and three stayed on `s2d-bm-n2`. No VM role had preferred owners. `Move-ClusterVirtualMachineRole -Node poc-s2d-bm-spik -MigrationType Live` moved each of the three back in 3 to 4 seconds. 
 
 ## Step 5: Live-migrate the VM during a backup
 
@@ -107,13 +106,13 @@ Start-VBRJob -Job (Get-VBRJob -Name vbr-hv-clu) -FullBackup -RunAsync
 Move-ClusterVirtualMachineRole -Name vbr-hv-clu-lin01 -Node poc-s2d-bm-spik -MigrationType Live
 ```
 
-The move took 8 seconds, while `s2d-bm-n2` was reading 6.2 GB of the 40 GB disk. The backup ended with `Success`. VBR read the recovery checkpoint on the shared volume through `s2d-bm-n2` to the end, after the VM had moved to the other node. <!-- ev: bkp-livemig -->
+The move took 8 seconds, while `s2d-bm-n2` was reading 6.2 GB of the 40 GB disk. The backup ended with `Success`. VBR read the recovery checkpoint on the shared volume through `s2d-bm-n2` to the end, after the VM had moved to the other node. 
 
 ![Backup session: VM recovery checkpoint, using source proxy s2d-bm-n2 (onhost)](images/36/77-backup-during-migration-proxy.png)
 
 ![Same session: Hard disk 1 (40 GB) 6.2 GB read at 113 MB/s, Hard disk 2 (5 GB) 416 MB read, processing finished](images/36/77-backup-during-migration-disks.png)
 
-A run that started 2 minutes after the last roles moved back failed before it read any data: `Failed to expand object vbr-hv-clu-lin01. Error: Host 'S2D-BM-CLUSTER.poc-s2d-bm.local' either not a cluster or cluster services is unavailable.` The next run, 5 minutes later, worked. <!-- ev: bkp-livemig -->
+A run that started 2 minutes after the last roles moved back failed before it read any data: `Failed to expand object vbr-hv-clu-lin01. Error: Host 'S2D-BM-CLUSTER.poc-s2d-bm.local' either not a cluster or cluster services is unavailable.` The next run, 5 minutes later, worked. 
 
 ![History of vbr-hv-clu: full, active full, incremental with the node paused, the failed active full and the active full during the live migration](images/36/77-cluster-backup-sessions.png)
 
@@ -128,7 +127,7 @@ Start-VBRHvRestoreVM -RestorePoint $rp -Server $n2 -Path 'C:\ClusterStorage\S2D-
   -PreserveVmID $false -RegisterAsClusterResource -PowerUp -NICsEnabled $false
 ```
 
-The restore took 110 seconds. `vbr-hv-clu-lin01-n2` became a cluster role on `s2d-bm-n2` with a new VM ID, and its heartbeat was `OK`. The original kept running on `poc-s2d-bm-spik`. <!-- ev: bkp-restore-node -->
+The restore took 110 seconds. `vbr-hv-clu-lin01-n2` became a cluster role on `s2d-bm-n2` with a new VM ID, and its heartbeat was `OK`. The original kept running on `poc-s2d-bm-spik`. 
 
 ## Step 7: Restore over the original VM
 
@@ -138,7 +137,7 @@ With no `-Server`, VBR restores to the original location and replaces the runnin
 Start-VBRHvRestoreVM -RestorePoint $rp -PowerUp
 ```
 
-The restore took 133 seconds. The log shows `Original VM vbr-hv-clu-lin01 is already registered on host poc-s2d-bm-spik and will be overwritten`, `Removing the original VM` and `Registering VM as cluster resource`. The VM came back with the same VM ID, as a cluster role, on its network, with the heartbeat `OK`. <!-- ev: bkp-restore-orig -->
+The restore took 133 seconds. The log shows `Original VM vbr-hv-clu-lin01 is already registered on host poc-s2d-bm-spik and will be overwritten`, `Removing the original VM` and `Registering VM as cluster resource`. The VM came back with the same VM ID, as a cluster role, on its network, with the heartbeat `OK`. 
 
 ![Restore session log: removing the original VM, restoring both disks, registering VM as cluster resource, powering on restored VM, restore completed successfully](images/36/77-restore-over-original.png)
 
@@ -150,7 +149,7 @@ After the restore over the original, run the job again:
 Start-VBRJob -Job (Get-VBRJob -Name vbr-hv-clu)
 ```
 
-The run ended with `Warning`. Both disks logged `Cannot use CBT: There is no change tracking data available associated with the specified change tracking identifier`, so VBR read all 45 GB through `poc-s2d-bm-spik` and wrote a 10 MB incremental. The VM had been moved by live migration and then replaced by the restore over the original, which gave it new disk files. Which of the two removed the change tracking data was not separated. <!-- ev: bkp-cbt -->
+The run ended with `Warning`. Both disks logged `Cannot use CBT: There is no change tracking data available associated with the specified change tracking identifier`, so VBR read all 45 GB through `poc-s2d-bm-spik` and wrote a 10 MB incremental. The VM had been moved by live migration and then replaced by the restore over the original, which gave it new disk files. Which of the two removed the change tracking data was not separated. 
 
 ## Step 9: Add a node to the cluster
 
@@ -162,19 +161,19 @@ $cr = Get-VBRCredentials | ? { $_.Id -eq $c.FindCreds().Id }
 Set-VBRHvCluster -Server $c -Credentials $cr
 ```
 
-The command returned after 2.5 minutes. The new node then ran `VeeamTransportSvc`, `VeeamHvIntegrationSvc`, `VeeamDeploySvc` and `VeeamGuestInteraction`. The job then ended with `Success` in 2 minutes 23 seconds, with the log lines `Using source proxy POC-S2D-BM-N3 (onhost)` and `Changed block tracking is enabled`. It read 8.2 GB and transferred 4.8 GB. A restore to the new node, with the command of step 6 and the folder `C:\ClusterStorage\S2D-CSV\vbr-hv-clu-lin01-n3`, ended with `Success` in 3 minutes 19 seconds, and `vbr-hv-clu-lin01-n3` became a cluster role there with a new VM ID. <!-- ev: bkp-node3 -->
+The command returned after 2.5 minutes. The new node then ran `VeeamTransportSvc`, `VeeamHvIntegrationSvc`, `VeeamDeploySvc` and `VeeamGuestInteraction`. The job then ended with `Success` in 2 minutes 23 seconds, with the log lines `Using source proxy POC-S2D-BM-N3 (onhost)` and `Changed block tracking is enabled`. It read 8.2 GB and transferred 4.8 GB. A restore to the new node, with the command of step 6 and the folder `C:\ClusterStorage\S2D-CSV\vbr-hv-clu-lin01-n3`, ended with `Success` in 3 minutes 19 seconds, and `vbr-hv-clu-lin01-n3` became a cluster role there with a new VM ID. 
 
 ## Other results
 
-**A restore that keeps the VM ID on another node.** The same restore as step 6 with `-PreserveVmID $true`, under the name `vbr-hv-clu-lin01-id` and without `-RegisterAsClusterResource`, ended with `Success` in 110 seconds. VBR did not remove the original. The cluster then had two running VMs with the same VM ID, one on each node, and only the original had a cluster role. The copy was turned off and deleted. <!-- ev: bkp-restore-id -->
+**A restore that keeps the VM ID on another node.** The same restore as step 6 with `-PreserveVmID $true`, under the name `vbr-hv-clu-lin01-id` and without `-RegisterAsClusterResource`, ended with `Success` in 110 seconds. VBR did not remove the original. The cluster then had two running VMs with the same VM ID, one on each node, and only the original had a cluster role. The copy was turned off and deleted. 
 
-**A restore to a new name on one host.** On the standalone host `POC-S2D-BM-REPL`, a restore of a VM to a new name on the same host, without `-PreserveVmID:$false`, ended with `Success` in 315 seconds and the log line `Removing the original VM`. The original was no longer registered in Hyper-V and its VHDX files stayed on disk. The same restore with `-PreserveVmID:$false` took 241 seconds, and the original stayed registered. <!-- ev: bkp-new-name -->
+**A restore to a new name on one host.** On the standalone host `POC-S2D-BM-REPL`, a restore of a VM to a new name on the same host, without `-PreserveVmID:$false`, ended with `Success` in 315 seconds and the log line `Removing the original VM`. The original was no longer registered in Hyper-V and its VHDX files stayed on disk. The same restore with `-PreserveVmID:$false` took 241 seconds, and the original stayed registered. 
 
-**A VM registered again after such a restore.** After the original was registered again from its disks, its 10 GB data disk came up `Offline` in the guest, and the backup job lost the VM, because the job tracks a VM by its VM ID. <!-- ev: bkp-new-name -->
+**A VM registered again after such a restore.** After the original was registered again from its disks, its 10 GB data disk came up `Offline` in the guest, and the backup job lost the VM, because the job tracks a VM by its VM ID. 
 
-**Backups after the loss of a node.** The node `poc-s2d-bm-spik` was powered off through the IBM Cloud API. The cluster restarted `vbr-hv-clu-lin01` on `POC-S2D-BM-N3` about 4.5 minutes after the power-off, and moved its core group, which holds the cluster name and the IP address `10.10.2.50`, there too. The first backup run failed in 1.5 minutes with `Failed to expand object vbr-hv-clu-lin01`, because the cluster IP did not answer from the VBR server. The VPC route for the cluster IP names `s2d-bm-n2` as its next hop, so traffic for the IP did not reach `POC-S2D-BM-N3`. After the core group was moved to `s2d-bm-n2`, the same job ended with `Success` in 75 seconds, with the node still off. It used `POC-S2D-BM-N3` as the on-host proxy, logged `Changed block tracking is enabled` and read 99 MB. <!-- ev: bkp-node-down -->
+**Backups after the loss of a node.** The node `poc-s2d-bm-spik` was powered off through the IBM Cloud API. The cluster restarted `vbr-hv-clu-lin01` on `POC-S2D-BM-N3` about 4.5 minutes after the power-off, and moved its core group, which holds the cluster name and the IP address `10.10.2.50`, there too. The first backup run failed in 1.5 minutes with `Failed to expand object vbr-hv-clu-lin01`, because the cluster IP did not answer from the VBR server. The VPC route for the cluster IP names `s2d-bm-n2` as its next hop, so traffic for the IP did not reach `POC-S2D-BM-N3`. After the core group was moved to `s2d-bm-n2`, the same job ended with `Success` in 75 seconds, with the node still off. It used `POC-S2D-BM-N3` as the on-host proxy, logged `Changed block tracking is enabled` and read 99 MB. 
 
-**Other restores on the standalone host.** Instant Recovery of a Linux VM started it 3 seconds after the call returned, and its migration ran with the VM up. A file restore of a Windows VM mounted in 9 seconds on the VBR server as the mount server, and the whole file restore took 40 seconds. <!-- ev: bkp-sa-restores -->
+**Other restores on the standalone host.** Instant Recovery of a Linux VM started it 3 seconds after the call returned, and its migration ran with the VM up. A file restore of a Windows VM mounted in 9 seconds on the VBR server as the mount server, and the whole file restore took 40 seconds. 
 
 ## If it fails
 
@@ -191,5 +190,5 @@ To clean up, delete the cluster roles `vbr-hv-clu-lin01-n2` and `vbr-hv-clu-lin0
 
 ## Where these come from
 
-- Lab record: [Hyper-V hosts and first backup](https://github.com/neil1taylor/vbr_13_1/blob/main/evidence/53-hyper-v-hosts-and-first-backup.md), [Hyper-V restores](https://github.com/neil1taylor/vbr_13_1/blob/main/evidence/54-hyper-v-restores.md) and [cluster node drain](https://github.com/neil1taylor/vbr_13_1/blob/main/evidence/77-hyper-v-cluster-node-drain.md), in the repository `neil1taylor/vbr_13_1`.
+- Lab record: [Hyper-V hosts and first backup](https://github.com/commsology/veeam-vbr-13-1/blob/main/evidence/53-hyper-v-hosts-and-first-backup.md), [Hyper-V restores](https://github.com/commsology/veeam-vbr-13-1/blob/main/evidence/54-hyper-v-restores.md) and [cluster node drain](https://github.com/commsology/veeam-vbr-13-1/blob/main/evidence/77-hyper-v-cluster-node-drain.md), in the repository `commsology/veeam-vbr-13-1`.
 - No Veeam documentation page is cited. The commands and results are from the lab run.

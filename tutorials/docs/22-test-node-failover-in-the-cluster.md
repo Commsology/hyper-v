@@ -1,6 +1,5 @@
 # Test an unplanned node failover in a Hyper-V cluster
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-11-26 -->
 
 Cut node 2 off the network for 7 minutes, watch the Hyper-V cluster fail its VM over to node 1, and check that node 2 rejoins and storage is healthy.
 
@@ -15,7 +14,6 @@ Time: 30 minutes. This is the third chapter of the series "Run VMs on the lab". 
 ![Four panels from left to right: both nodes Up, node 2 isolated at 07:28:02, the VM failed over to node 1 at 07:32:02, and node 2 Up again at 07:35:03.](images/22/node-failover.drawio.svg)
 
 The diagram shows the four states of the test. Callout 1 is the healthy cluster before the cut (steps 1 and 2). Callout 2 is node 2 isolated, with its VM unmonitored and the role still owned by node 2, after the cut starts. Callout 3 is the scheduled tasks on node 2 that cut and restore its network (step 4). Callout 4 is events 1135, 1673 and 1681 at 07:28:02 (step 6). Callout 5 is event 1682 at 07:32:02, 240 seconds later, the value of `ResiliencyDefaultPeriod` (steps 3 and 6). Callout 6 is node 2 Up again at 07:35:03 (step 7). Callout 7 is the VM uptime that shows the VM restarted on node 1 (step 8). [Download the editable diagram](images/22/node-failover.drawio.svg).
-<!-- ev: diagram -->
 
 ## Before you begin
 
@@ -35,10 +33,8 @@ The diagram shows the four states of the test. Callout 1 is the healthy cluster 
 ## Why this chapter does not stop the cluster service
 
 `Stop-Service ClusSvc -Force` on node 2 did not cause a failover. The cluster drained node 2 first: events 1828 and 1641 (reason `node drain`) were logged, and Hyper-V live-migrated the VM to node 1 with a blackout of 0.4 seconds. The VM did not restart.
-<!-- ev: drain-events -->
 
 Ending the `clussvc` process on node 2 with `Stop-Process -Force` did not cause a failover either. Node 2 was `Down` for 15 seconds and rejoined by itself, and the VM role stayed owned by node 2.
-<!-- ev: kill-clussvc -->
 
 In both cases node 2 could still talk to the network, so the cluster did not see a node that was lost. A failover needs the other nodes to lose contact with node 2 while node 2 stays up.
 
@@ -67,7 +63,6 @@ FriendlyName ResiliencySettingName HealthStatus OperationalStatus
 ------------ --------------------- ------------ -----------------
 S2D-CSV      Mirror                Healthy      OK
 ```
-<!-- ev: baseline -->
 
 Both nodes were `Up`, the pool and `S2D-CSV` were `Healthy`, and `Get-StorageJob` listed no jobs.
 
@@ -95,7 +90,6 @@ TestVM-02        poc-s2d-bm-spik Online
 TestVM-01        poc-s2d-bm-spik Online
 poc-s2d-bm-vm-01 s2d-bm-n2       Online
 ```
-<!-- ev: move-to-n2 -->
 
 `poc-s2d-bm-vm-01` was `Online` on node 2. The test VMs `TestVM-01` and `TestVM-02` were on node 1.
 
@@ -108,7 +102,6 @@ Get-Cluster | Format-List ResiliencyDefaultPeriod, QuarantineThreshold, CrossSub
 ```
 
 `ResiliencyDefaultPeriod` was 240, `QuarantineThreshold` 3, `CrossSubnetThreshold` 20 and `CrossSubnetDelay` 1000. `ResiliencyDefaultPeriod` is the number of seconds the cluster lets VMs run on an isolated node. Microsoft's page lists 240 as its default. The cut in step 5 lasts 420 seconds, longer than 240 seconds plus the time the cluster needs to react.
-<!-- ev: settings -->
 
 ## Step 4: Register the two scheduled tasks on node 2
 
@@ -138,7 +131,6 @@ Invoke-Command -ComputerName s2d-bm-n2 -FilePath C:\Windows\Temp\netcut-setup.ps
 ```
 
 The script registered both tasks. The log file `C:\Windows\Temp\netcut.log` was not written in the test, because the quoting of the `-Command` text dropped the two log commands. The adapter disable and enable worked.
-<!-- ev: tasks -->
 
 ## Step 5: Start the cut and watch from node 1
 
@@ -169,7 +161,6 @@ The loop printed three lines. Press Ctrl+C when node 2 is `Up` again.
 07:32:11 poc-s2d-bm-spik=Up s2d-bm-n2=Down | group=Online owner=poc-s2d-bm-spik | resource=Online
 07:35:03 poc-s2d-bm-spik=Up s2d-bm-n2=Up | group=Online owner=poc-s2d-bm-spik | resource=Online
 ```
-<!-- ev: watch -->
 
 At 07:29:01 node 2 was `Down` and the VM role still showed node 2 as owner. At 07:32:11 the role was owned by node 1 and `Online`. At 07:35:03 node 2 was `Up`. The VM role stayed with node 2 for about 4 minutes after the cut and then moved to node 1.
 
@@ -194,10 +185,8 @@ Set `StartTime` and `EndTime` to a window around your own cut. The test showed t
 07:32:02 1680 Cluster node 's2d-bm-n2' has exited the isolated state.
 07:32:02 1682 Virtual machine 'poc-s2d-bm-vm-01' which was unmonitored on the isolated node ... has been failed over to another node. The health of the virtual machine is once again being monitored.
 ```
-<!-- ev: events -->
 
 Event 1135 removed node 2 from the cluster membership at 07:28:02. Events 1673 and 1681 marked node 2 as isolated and its VMs as unmonitored at the same second. Event 1682 failed the VM over at 07:32:02, exactly 240 seconds later, which is the `ResiliencyDefaultPeriod` from step 3. Microsoft's page says that when the isolated node keeps having communication failures, the VM "is failed over to a suitable node in the cluster, and the node is now moved to a Down state."
-<!-- ev: resiliency-source -->
 
 ## Step 7: Check that node 2 rejoined and storage is healthy
 
@@ -210,7 +199,6 @@ Get-VirtualDisk | Format-Table FriendlyName, HealthStatus, OperationalStatus
 ```
 
 Both nodes were `Up` at 07:35:03. `Get-StorageJob` showed no running job. `S2D-CSV` and `poc-s2d-bm-vol-02` were `Healthy` and `OK`, so the mirror needed no repair after the 7-minute outage.
-<!-- ev: after-cut -->
 
 ## Step 8: Check that the VM restarted
 
@@ -221,7 +209,6 @@ Get-VM poc-s2d-bm-vm-01 | Format-Table Name, State, Uptime
 ```
 
 The VM was `Running` with an uptime of 3 minutes 15 seconds, read at about 07:35:17. That puts its start at about 07:32:02, the time of event 1682, so the VM restarted on node 1.
-<!-- ev: restart -->
 
 ## Step 9: Remove the scheduled tasks
 
@@ -232,7 +219,6 @@ Invoke-Command -ComputerName s2d-bm-n2 -ScriptBlock { Unregister-ScheduledTask -
 ```
 
 Both tasks were unregistered after the test.
-<!-- ev: cleanup -->
 
 ## If it fails
 

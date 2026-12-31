@@ -40,6 +40,7 @@ To run the scripts you need:
 - An IBM Cloud account with bare metal server quota for `bx3d-metal-48x256` in your region, and an existing resource group.
 - The `ibmcloud` CLI with the `vpc-infrastructure` and `tg` plug-ins, logged in, and `jq`.
 - An SSH public key file, and a VPN or transit gateway connection into the VPC: no server in the design has a floating IP.
+- `bash` 5 for the shell scripts (tested with 5.2). With the 3.2 that macOS ships, `provision.sh` writes a password that contains a single quote wrongly.
 - PowerShell 7 on your workstation, to run the checks of the PowerShell scripts.
 
 ## Build and test
@@ -53,7 +54,7 @@ mkdocs build -f tutorials/mkdocs.yml
 
 The build prints five warnings about links to `hyper-v-s2d-bm-poc.tar.gz`. That archive is made by the commsology.com build from the `hyper-v-s2d-bm-poc` folder, so it is not a file in this repository. Use the folder itself.
 
-Run the shell script tests. They need `bash` only.
+Run the shell script tests. They need `bash` 5 (tested with 5.2) and `jq`. Some of the tests fail on the `bash` 3.2 that macOS ships.
 
 ```bash
 bash hyper-v-s2d-bm-poc/tests/test-provision.sh

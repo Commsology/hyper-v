@@ -1,10 +1,9 @@
 # Run the Hyper-V platform: the operations calendar
 
-<!-- evidence: cited -->
 
 This page lists each routine task of the Hyper-V platform on IBM Cloud, how often to run it, and the chapter that holds its tested procedure.
 
-A task with no procedure in this series says so and names the issue that tracks it.
+A task with no procedure in this series says so.
 
 The frequencies are the author's suggestion for a three-node production cluster. Microsoft and IBM do not set them, except where a row says otherwise. Change them to match your own change and audit rules.
 
@@ -30,16 +29,16 @@ The diagram shows the schedule from the shortest to the longest interval. Callou
 
 | Task | What it does | Runbook | In this series |
 |---|---|---|---|
-| Review capacity | Read the free space of the pool and of each volume, and the memory left on each node. Grow a volume before it is full. | [Chapter 23](23-add-and-grow-a-volume-in-s2d.md) | Volume growth tested; no capacity threshold or alert |
-| Check that backups succeed | Read the result of each backup job and the age of the newest restore point of each VM. | Veeam, outside this series | Not covered |
+| Review capacity | Read the free space of the pool and of each volume, and the memory left on each node. Grow a volume before it is full. | [Chapter 23](23-add-and-grow-a-volume-in-s2d.md), and [chapter 40](40-send-host-metrics-to-ibm-cloud-monitoring.md), step 7, for a free-space alert | Volume growth tested; the alert was created and has not fired |
+| Check that backups succeed | Read the result of each backup job and the age of the newest restore point of each VM. | [Chapter 36](36-back-up-and-restore-a-clustered-vm-with-veeam.md), steps 3 to 5 | Backups tested; no scheduled check of the results |
 
 ## Every month
 
 | Task | What it does | Runbook | In this series |
 |---|---|---|---|
-| Patch the nodes | Run CAU in self-updating mode, not from the domain controller. A domain controller in the same subnet as the cluster addresses cannot reach them, and CAU run from it failed with "Could not open cluster" (`HV-NET-REQD-004`). | `HV-MGT-REQD-005` in the [reference architecture](reference-architecture.md) | Not tested with a real update |
+| Patch the nodes | Run CAU in self-updating mode, not from the domain controller. A domain controller in the same subnet as the cluster addresses cannot reach them, and CAU run from it failed with "Could not open cluster" (`HV-NET-REQD-004`). | `HV-MGT-REQD-005` in the [reference architecture](reference-architecture.md) | Tested with a cumulative update on three nodes; the firmware step is not tested |
 | Patch the domain controller and the witness VSI | One at a time, outside a cluster update, so that the witness vote and the domain are never down together. | None | Not covered |
-| Restore one VM from backup | Restore a VM to a test name, start it, and delete it. A backup that was never restored is not proven. | Veeam, outside this series | Not covered |
+| Restore one VM from backup | Restore a VM to a test name, start it, and delete it. A backup that was never restored is not proven. | [Chapter 36](36-back-up-and-restore-a-clustered-vm-with-veeam.md), step 6 | Restore to a new name tested |
 
 ## Every quarter
 
@@ -47,13 +46,13 @@ The diagram shows the schedule from the shortest to the longest interval. Callou
 |---|---|---|---|
 | Live-migrate a VM and drain a node | Move a running VM to another node, then drain a node and resume it. | [Chapter 21](21-live-migrate-a-vm-between-nodes.md) and [chapter 22](22-test-node-failover-in-the-cluster.md) | Tested |
 | Test the loss of a zone | Power off the node of one zone and read the timeline. Check that the cluster IP answers from outside the subnet. | [Chapter 31](31-test-a-zone-loss-with-a-witness-in-a-third-zone.md) | Tested once, on three nodes |
-| Test disaster recovery | Fail a VM over to the second region and back. | None | Not written |
+| Test disaster recovery | Fail a VM over to the second region and back. | [Chapter 37](37-replicate-vms-to-a-second-region-with-veeam.md), steps 3 to 6 | Failover and failback tested; the loss of the first region is not tested |
 
 ## After a change
 
 | Task | What it does | Runbook | In this series |
 |---|---|---|---|
-| Validate the cluster | Run the cluster validation tests after a hardware, network or storage change. | None | Not written |
+| Validate the cluster | Run the cluster validation tests after a hardware, network or storage change. | [Chapter 19](19-validate-the-failover-cluster.md) | Tested |
 | Add a node | Add a node to the cluster and check the pool and the quorum. | [Chapter 17](17-add-a-third-node-to-the-cluster.md) | Tested |
 
 ## When a key or password changes
@@ -73,4 +72,3 @@ The route script of [chapter 31](31-test-a-zone-loss-with-a-witness-in-a-third-z
 ## Where these come from
 
 - The chapters and reference architecture rows named in each row of the tables, which hold the tested procedure and its result.
-- The open issues named in each row, which hold the work that is not done.

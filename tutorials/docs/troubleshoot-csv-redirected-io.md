@@ -1,6 +1,5 @@
 # Why does a cluster volume show redirected I/O?
 
-<!-- evidence: executed -->
 
 A cluster shared volume reports FileSystemRedirected with the reason FileSystemReFs on every node. This page says when that is normal and when it is a fault.
 
@@ -24,7 +23,7 @@ The diagram shows where the state appears. Callout 1 is the cluster shared volum
 Get-ClusterSharedVolumeState | Format-Table Name,Node,StateInfo,FileSystemRedirectedIOReason,BlockRedirectedIOReason
 ```
 
-For all three volumes of the lab cluster, on all three nodes, the output shows `StateInfo` `FileSystemRedirected` and `FileSystemRedirectedIOReason` `FileSystemReFs`. <!-- ev: state -->
+For all three volumes of the lab cluster, on all three nodes, the output shows `StateInfo` `FileSystemRedirected` and `FileSystemRedirectedIOReason` `FileSystemReFs`. 
 
 ## Why it's happening
 

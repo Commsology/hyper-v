@@ -1,6 +1,5 @@
 # Manage the Hyper-V cluster and VMs with SCVMM 2025
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-11-28 -->
 
 Use System Center Virtual Machine Manager 2025 to manage the Hyper-V cluster, model VLAN 100 as a VM network, create a highly available VM and live migrate it.
 
@@ -61,7 +60,6 @@ s2d-bm-n2.poc-s2d-bm.local       S2D-BM-CLUSTER.poc-s2d-bm.local             OK 
 poc-s2d-bm-spik.poc-s2d-bm.local S2D-BM-CLUSTER.poc-s2d-bm.local             OK         Responding
 POC-S2D-BM-REPL.poc-s2d-bm.local                                 NeedsAttention      NotResponding
 ```
-<!-- ev: inventory -->
 
 The first two commands printed the cluster and host tables. After the refresh, the last command listed the hosts again:
 
@@ -103,7 +101,6 @@ Name                             OverallState CommunicationState AgentVersion
 ----                             ------------ ------------------ ------------
 POC-S2D-BM-REPL.poc-s2d-bm.local           OK         Responding
 ```
-<!-- ev: host-repair -->
 
 `Repair-SCVMHost` returned and the host was still `NotResponding`. `Add-SCVMHost -Reassociate` then ended with an error from the BITS provider on the SCVMM server, and the host was `OK` and `Responding` afterwards. A check on the replica host showed the service `scvmmagent` with `Status` `Running` and `StartType` `Automatic`:
 
@@ -116,7 +113,6 @@ Name        Status StartType
 ----        ------ ---------
 scvmmagent Running Automatic
 ```
-<!-- ev: host-agent -->
 
 After a refresh, SCVMM listed the host's VM records as `Missing` (6), `PowerOff` (2) and `Running` (1): they are records from before the rebuild, and SCVMM keeps them until someone removes them.
 
@@ -137,7 +133,6 @@ S2D-BM-CLUSTER.poc-s2d-bm.local 10.10.1.50               False
 10.10.1.4 5985: True
 10.10.2.4 5985: True
 ```
-<!-- ev: cluster-name-blocked -->
 
 Port 5985 answered on both nodes and did not answer on the cluster name. In the lab, creating a highly available VM failed at this point with "The connection to the agent 'S2D-BM-CLUSTER.poc-s2d-bm.local' was lost". Add a persistent host route on the SCVMM server that sends `10.10.1.50` to the subnet gateway `10.10.1.1`, which applies the VPC route:
 
@@ -157,7 +152,6 @@ route print -4 10.10.1.50 | ? { $_ -match '10.10.1.50' }
        10.10.1.50  255.255.255.255        10.10.1.1        10.10.1.9    271
        10.10.1.50  255.255.255.255        10.10.1.1       1
 ```
-<!-- ev: cluster-route -->
 
 The port answered, and the route table held the active route and the persistent one. The lab's owner added the route from their own session; `New-NetRoute -PolicyStore PersistentStore` failed with "Invalid parameter" on this server, and `route -p` worked.
 
@@ -186,7 +180,6 @@ Name             LogicalNetwork   IsolationType
 VPC-VLAN100      VPC-VLAN100        VLANNetwork
 vSwitch-External vSwitch-External   NoIsolation
 ```
-<!-- ev: vlan-model -->
 
 SCVMM already had a logical network and a VM network named `vSwitch-External`, which it created from the standard switch it found on each host. The new objects sit next to them. Then tell SCVMM that each host's physical adapter carries `VPC-VLAN100`. For each of the three hosts, `$nic` is the host's physical adapter and `$ln` is the logical network. The command changes the adapter's record in the SCVMM database. It does not change the adapter or the switch on the host.
 
@@ -208,7 +201,6 @@ POC-S2D-BM-REPL | adapter Pensando DSC Services Card | LN: vSwitch-External, VPC
 s2d-bm-n2 | adapter Pensando DSC Services Card | LN: vSwitch-External, VPC-VLAN100
 poc-s2d-bm-spik | adapter Pensando DSC Services Card | LN: vSwitch-External, VPC-VLAN100
 ```
-<!-- ev: host-adapters -->
 
 On each host, the adapter listed both logical networks. A second read, of the virtual switches, showed `vSwitch-External` on each host with both logical networks and no logical switch, so it is still a standard switch. The lab's owner ran the `Set-SCVMHostNetworkAdapter` command from their own session. The console shows the two logical networks and the two VM networks:
 
@@ -231,7 +223,6 @@ ibmcloud is bare-metal-server-network-interface-create poc-s2d-bm-spike-02 --sub
 ```text
 {"id":"<nic-id>","name":"hv-vmm-01-nic","interface_type":"vlan","vlan":100,"allow_interface_to_float":true,"mac_address":"02:00:1D:DF:02:D7","ip":"10.10.1.37","status":"available"}
 ```
-<!-- ev: vlan-nic -->
 
 The interface was `available` with VLAN 100, the address `10.10.1.37` and the MAC address `02:00:1D:DF:02:D7`. Now create the VM through SCVMM, on node 1, with that MAC address, on the VM network from step 4. SCVMM builds a job group of the VM's parts (a SCSI adapter, a network adapter and a 40 GB dynamic disk), then creates the VM as a generation 2, highly available VM on the cluster shared volume. A generation 2 VM needs a synthetic network adapter, so the command has `-Synthetic`.
 
@@ -251,7 +242,6 @@ Name      VMHost                             Status IsHighlyAvailable Generation
 ----      ------                             ------ ----------------- ----------
 hv-vmm-01 poc-s2d-bm-spik.poc-s2d-bm.local PowerOff              True          2
 ```
-<!-- ev: vm-create -->
 
 SCVMM created `hv-vmm-01` on node 1 as a highly available, generation 2 VM, powered off. On node 1, the cluster held the role `SCVMM hv-vmm-01 Resources` with the state `Offline`, and the VM's adapter was on `vSwitch-External` with the static MAC address `02001DDF02D7` and access VLAN 100. The `Create virtual machine` job ended as `Completed w/ Info`, with no message text. In the console, **Hardware Configuration** of the VM shows the adapter on the VM network `VPC-VLAN100`, with the VM subnet, VLAN ID 100 and the static MAC address:
 
@@ -293,7 +283,6 @@ unattend.xml   1243
 
 VHDX and ISO dismounted
 ```
-<!-- ev: guest-disk -->
 
 The disk was `RAW` before. The image was applied in 2.2 minutes, `bcdboot` reported `Boot files successfully created`, and the unattend file was 1,243 bytes. The full script is in `evidence/runs/28-build-guest-disk.ps1`.
 
@@ -330,7 +319,6 @@ Name       Status VMHost
 ----       ------ ------
 hv-vmm-01 Running poc-s2d-bm-spik.poc-s2d-bm.local
 ```
-<!-- ev: start -->
 
 Then, on node 1, wait for PowerShell Direct, turn on the ping rule in the guest, wait for a DHCP address and read it. The password file is the one from step 6.
 
@@ -360,7 +348,6 @@ Packets: Sent = 3, Received = 3, Lost = 0 (0% loss),
 --- 10.10.1.4
 Packets: Sent = 3, Received = 3, Lost = 0 (0% loss),
 ```
-<!-- ev: reach -->
 
 The guest got `10.10.1.37` from VPC DHCP, with the gateway `10.10.1.1`, and reached the domain controller and node 1 with no loss. From the workstation, through the VPN, `ping -c 3 10.10.1.37` received 3 of 3 replies.
 
@@ -387,7 +374,6 @@ Run the same commands with `-ComputerName poc-s2d-bm-spik` to move the VM back:
 start 13:11:22 UTC on s2d-bm-n2, HA=True
 end 13:11:42 UTC: on poc-s2d-bm-spik, HA=True, Status=Running, took 19 s
 ```
-<!-- ev: move-cluster -->
 
 Both moves completed, and the VM stayed highly available. The first took 23.6 seconds and the second 19 seconds. SCVMM named the jobs "Move virtual machine hv-vmm-01 from poc-s2d-bm-spik.poc-s2d-bm.local to s2d-bm-n2.poc-s2d-bm.local using cluster" and the reverse. The ping on the workstation received a reply every second until 13:10:30. The next replies, 59 requests later, came at 13:11:30, which was after the move back began and before it ended. The VM was running on node 2 between those times, and the address did not work there. That is the zone limit from chapter 25: a VLAN interface follows a VM only within its zone, and node 2 is in `eu-de-3`. The console shows both jobs as `Completed` in the job history, and the job that the next step describes as `Failed`:
 
@@ -410,7 +396,6 @@ ERROR: Cannot create or update a highly available virtual machine because Virtua
 Ensure that the path exists and that the path is for a cluster disk in available storage, and then try the operation again.
 after: poc-s2d-bm-spik.poc-s2d-bm.local HA=True Status=Running
 ```
-<!-- ev: move-repl -->
 
 SCVMM refused the move. It treated the destination as the target of a highly available VM, which needs a cluster disk, and the VM stayed on node 1, running and highly available. SCVMM did not take the VM out of the cluster for the move. Taking the VM out of the cluster, as in chapter 25 step 7, is the way to a standalone host in this lab. This step was tried with the destination folder `D:\Hyper-V`, which exists on the replica host. SCVMM still held the host's folder from before the rebuild as `V:\Hyper-V`, and a first try with `D:\VMs\hv-vmm-01` failed with "cannot find or cannot access the location".
 

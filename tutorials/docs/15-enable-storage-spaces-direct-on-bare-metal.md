@@ -1,6 +1,5 @@
 # Enable Storage Spaces Direct on IBM Cloud bare metal
 
-<!-- evidence: blocked reason="step 8 ran on 27 November 2026 as separate commands with other volume names; the rebuild runs it as written" -->
 
 Check the NVMe drives, enable Storage Spaces Direct, restart each node once, wait for the pool, and create mirrored and nested resiliency volumes.
 
@@ -59,7 +58,6 @@ foreach ($ip in $Node1IP, $Node2IP) {
 ServerDatacenter
 ServerDatacenter
 ```
-<!-- ev: edition -->
 
 The output shows `ServerDatacenter` for both nodes. A node that shows `ServerStandard` cannot run S2D.
 
@@ -80,7 +78,6 @@ DeviceId FriendlyName              BusType MediaType CanPool CannotPoolReason   
 3        Micron_7450_MTFDKCC7T6TFR NVMe    SSD          True                       Healthy        6.99
 4        Micron_7450_MTFDKCC7T6TFR NVMe    SSD          True                       Healthy        6.99
 ```
-<!-- ev: drives -->
 
 The output shows the boot drive (`DeviceId 0`, 0.44 TB, `CanPool False`) and four data drives with `BusType NVMe`, `CanPool True` and `HealthStatus Healthy`. Both nodes printed the same list before S2D was enabled. The lab's drive check requires on each node at least four data drives, each `NVMe`, poolable and healthy.
 
@@ -102,7 +99,6 @@ iaVROC      Stopped Manual
 stornvme    Running Boot
 stornvmeofi Stopped Manual
 ```
-<!-- ev: vmd -->
 
 The first command prints nothing, which means no VMD device is present. In the second list, `stornvme` is `Running` and `iaVROC` is `Stopped`. If the first command prints a device, do not enable S2D: the data drives are behind VMD.
 
@@ -121,7 +117,6 @@ Receive-Job $enableJob
 ```text
 Timeout reached while waiting for disks to be claimed
 ```
-<!-- ev: enable-timeout -->
 
 The job did not finish. In the run it ended with this message and no pool existed. The cluster storage driver `clusbflt` had not claimed the data drives. Microsoft's guide describes the command: it "puts the storage system into the Storage Spaces Direct mode", creates a pool with a name like "S2D on Cluster1", and configures the caches. Its section on enabling S2D does not mention a restart. Step 5 shows what fixed it here.
 
@@ -135,7 +130,6 @@ Before S2D was enabled, the node's `ClusBflt` log held these entries at boot:
 2026-11-26T03:29:05 3 Disk 2 is not claimed by clusbflt, Status The request is not supported.
 2026-11-26T03:29:04 3 Disk 1 is not claimed by clusbflt, Status The request is not supported.
 ```
-<!-- ev: not-claimed -->
 
 Stop the job on the domain controller. Then restart node 2 from an SSH session on node 2, and wait until it is `Up` in the cluster. Do the same for node 1. Restart one node at a time.
 
@@ -170,7 +164,6 @@ Name            State
 poc-s2d-bm-spik    Up
 s2d-bm-n2          Up
 ```
-<!-- ev: claimed -->
 
 The output shows entries with `Id 2` and the text `claimed by clusbflt`, one for each data drive, among other events (the listing here is cut after the first rows), and both nodes `Up`. Then repeat the restart in an SSH session on node 1, with the same `Restart-Computer -Force` command.
 
@@ -198,7 +191,6 @@ CacheState   : Enabled
 CacheModeSSD : WriteOnly
 CacheModeHDD : ReadWrite
 ```
-<!-- ev: pool -->
 
 The output shows the pool `S2D on S2D-BM-CLUSTER` with `HealthStatus Healthy`, `OperationalStatus OK` and a size of 55.88 TB, which is the eight 6.99 TB data drives of the two nodes, and S2D `State Enabled`. The cache warning is expected on nodes with one drive type: there is no second, faster type to use as cache. If `Get-StoragePool` prints nothing, wait and run it again, and check that step 5 ran on both nodes.
 
@@ -228,7 +220,6 @@ FileSystemType       : 32769
 Size                 : 536803803136
 SizeRemaining        : 531968966656
 ```
-<!-- ev: new-volume -->
 
 The output shows a volume with the label `S2D-CSV`, the file system `CSVFS` and a size of 536,803,803,136 bytes. The object has more properties than these; the lines shown are a selection of them.
 
@@ -256,7 +247,6 @@ FriendlyName       SizeGB FootprintGB HealthStatus OperationalStatus
 nested-test-mirror    100         402 Healthy      OK
 nested-test-map       100         327 Healthy      OK
 ```
-<!-- ev: nested -->
 
 The tier list shows `NestedMirrorOnSSD` with four data copies, so no `New-StorageTier` was needed. The nested two-way mirror volume of 100 GB took 402 GB of the pool, and the nested mirror-accelerated parity volume of 100 GB (20 GB mirror, 80 GB parity) took 327 GB. Both were `Healthy`. A drive failure while one node is down, the performance of nested volumes and VM workloads on them were not tested.
 
@@ -278,7 +268,6 @@ FriendlyName      HealthStatus OperationalStatus
 S2D-CSV           Healthy      OK
 poc-s2d-bm-vol-02 Healthy      OK
 ```
-<!-- ev: nested-delete -->
 
 The list shows the two volumes of the lab that existed at the time, both `Healthy`. In your build the list shows `S2D-CSV` alone, because chapter 23 creates the second volume.
 
@@ -303,7 +292,6 @@ Cluster Virtual Disk (S2D-CSV) Online poc-s2d-bm-spik
 
 C:\ClusterStorage\S2D-CSV
 ```
-<!-- ev: csv -->
 
 The output shows the virtual disk `S2D-CSV` as a `Mirror` with `NumberOfDataCopies 2`, healthy, 500 GB, and the CSV `Online`. Windows Server 2025 mounted it at `C:\ClusterStorage\S2D-CSV`, named after the volume. Microsoft's guide gives the example `c:\ClusterStorage\Volume1`. Read the path from the cluster, as the last command does, instead of assuming `Volume1`. Test the path on each node with `Test-Path C:\ClusterStorage\S2D-CSV`.
 
@@ -320,7 +308,7 @@ Failover Cluster Manager lists the virtual disks under **Storage**, **Disks**. L
 
 ## Next steps
 
-The two bare metal servers bill until you delete them. The volume does not change that. The teardown chapter of the series is not yet published.
+The two bare metal servers bill until you delete them. The volume does not change that. [Chapter 90](90-remove-the-hyper-v-lab-and-stop-the-bills.md) deletes them.
 
 Next: [Prepare the VPC and Hyper-V hosts for VM networking](16-prepare-the-vpc-and-hosts-for-vm-networking.md).
 

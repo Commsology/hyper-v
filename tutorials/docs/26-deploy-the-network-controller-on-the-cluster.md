@@ -1,6 +1,5 @@
 # Deploy the Hyper-V Network Controller on the cluster
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-11-26 -->
 
 Run Hyper-V Network Controller as a failover cluster role on two bare metal nodes in different VPC zones, with VPC addresses for its provider network.
 
@@ -62,7 +61,6 @@ foreach ($size in 1472, 1646, 4000, 8000, 8972) { $r = ping.exe -n 2 -f -l $size
  8000 bytes: Reply from 10.10.2.4: bytes=8000 time=1ms TTL=126
  8972 bytes: Reply from 10.10.2.4: bytes=8972 time=1ms TTL=126
 ```
-<!-- ev: path-mtu -->
 
 Every size got a reply, so the VPC path between the two zones carries 9000-byte packets. Before node 2's adapter was raised too, every size larger than 1472 bytes timed out: both ends need the setting, so repeat chapter 16 step 6 on a node that fails this check.
 
@@ -103,7 +101,6 @@ done
 {"name":"poc-s2d-bm-n1-pa2","vlan":201,"mac_address":"02:00:04:DF:07:2A","ip":"10.10.11.12","status":"available"}
 {"name":"poc-s2d-bm-n2-pa2","vlan":202,"mac_address":"02:00:04:D9:7E:A3","ip":"10.10.12.12","status":"pending"}
 ```
-<!-- ev: pa-vpc -->
 
 Three VLAN interfaces were `available` at once. In the lab, `poc-s2d-bm-n2-pa2` stayed `pending` for four hours, and nothing reached its address. List the interfaces after a minute and look at the `status` column; this listing, taken after the fix, shows both interfaces healthy:
 
@@ -127,7 +124,6 @@ ibmcloud is bare-metal-server-network-interface-create s2d-bm-n2 --subnet poc-s2
 ```text
 {"name":"poc-s2d-bm-n2-pa2","vlan":202,"mac_address":"02:00:05:D9:7E:A3","ip":"10.10.12.12","status":"available"}
 ```
-<!-- ev: pa-recreate -->
 
 The new interface was `available` within 15 seconds. Do not test a provider VLAN interface with a host adapter of your own: in the lab, an interface that had carried a test adapter's MAC address passed no traffic for the provider host adapter that took its address later, until it was deleted and created again.
 
@@ -157,10 +153,8 @@ ibmcloud is vpc-routing-table-route-create $VPC $RT --zone eu-de-2 --destination
 {"name":"ncrest-eu-de-3","zone":"eu-de-3","destination":"10.10.1.60/32","next_hop":"10.10.1.4"}
 {"name":"ncrest","zone":"eu-de-2","destination":"10.10.1.60/32","next_hop":"10.10.1.4"}
 ```
-<!-- ev: rest-vpc -->
 
 The same commands for the second address print one line for the reserved address and one for each route. Check that `ncrest2-eu-de-1`, `ncrest2-eu-de-2` and `ncrest2-eu-de-3` list `10.10.2.4` as the next hop, and that `ncrest2` is in zone `eu-de-3`.
-<!-- ev: rest-vpc-2 -->
 
 A VPC route has one fixed next hop, so each address keeps its own route to the node in its subnet. Only the address in the owner's subnet is online, so no route changes when the role moves (chapter 30). A VPC route also does not apply inside a subnet: computers in `10.10.1.0/24`, such as the domain controller, could not reach `10.10.1.60`.
 
@@ -176,7 +170,6 @@ Add-ADGroupMember -Identity NC-REST-Clients -Members Administrator
 ```
 
 `Get-ADGroupMember NC-REST-Clients` listed `Administrator`.
-<!-- ev: rest-ad -->
 
 Do not create a DNS record for `poc-s2d-bm-nc` and do not register an `HTTP/` service name for it. The cluster's network name registers the DNS record when it comes online (step 5), and a static record stops that update. An `HTTP/` name on a node's computer account makes Kerberos fail when the other node answers.
 
@@ -202,7 +195,6 @@ Name       Version
 ----       -------
 SdnExpress 1.1.250
 ```
-<!-- ev: role -->
 
 The install reported no restart needed. Restart each node anyway, one at a time, so that the role's components load: drain the node, restart it, resume it when it is back, and wait for Storage Spaces Direct to finish its repair before the other node. From node 2, for node 1:
 
@@ -229,7 +221,6 @@ FriendlyName      HealthStatus OperationalStatus
 S2D-CSV           Healthy      OK
 poc-s2d-bm-vol-02 Healthy      OK
 ```
-<!-- ev: restart -->
 
 Node 1 was `Up` and both volumes were `Healthy` with no storage jobs left. Do the same for node 2 from node 1.
 
@@ -266,7 +257,6 @@ ServiceInsertion                     poc-s2d-bm-spik  Online
 SlbManagerService                    poc-s2d-bm-spik  Online
 VSwitchService                       poc-s2d-bm-spik  Online
 ```
-<!-- ev: fcnc -->
 
 The install took 2.4 minutes. The listing leaves out the cluster's other groups; the eight controller groups were `Online` on node 1. Failover Cluster Manager shows them as roles of type Generic Service:
 
@@ -286,7 +276,6 @@ Start-ClusterResource -Name 'IPv4 Address 10.10.2.60'
 ```
 
 `Start-ClusterResource` reports an error on node 1, because node 1 has no adapter in `Cluster Network 2`. Run it anyway: it sets the resource's persistent state to online, and without it the first move to node 2 fails (chapter 30).
-<!-- ev: second-address -->
 
 The certificate of the REST name is bound to `10.10.1.60:443` only. Bind it to the second address on both nodes, with the same certificate hash and application ID as the existing binding. Run it through `cmd /c`, because PowerShell reads the braces of the application ID as a script block:
 
@@ -304,7 +293,6 @@ Get-ClusterResource poc-s2d-bm-nc | Get-ClusterParameter -Name StatusDNS
 ```
 
 `StatusDNS` is `0` when the update succeeded. If a static record for `poc-s2d-bm-nc` exists from an earlier build, the zone refuses the cluster's update (`StatusDNS` 9005): delete the record and run the update again. If an `HTTP/poc-s2d-bm-nc.poc-s2d-bm.local` service name exists on a node's computer account, remove it with `setspn -D HTTP/poc-s2d-bm-nc.poc-s2d-bm.local POC-S2D-BM-SPIK`.
-<!-- ev: rest-binding-dns-spn -->
 
 ## Step 6: Register both nodes as Network Controller hosts
 
@@ -327,7 +315,6 @@ MachineName     Name         Status
 s2d-bm-n2       NcHostAgent Running
 poc-s2d-bm-spik NcHostAgent Running
 ```
-<!-- ev: hosts -->
 
 Both host agents were `Running`:
 
@@ -360,7 +347,6 @@ foreach ($srv in Get-NetworkControllerServer -ConnectionUri $u) {
 poc-s2d-bm-spik.poc-s2d-bm.local <- /logicalnetworks/HNVPA/subnets/10.10.11.0_24
 s2d-bm-n2.poc-s2d-bm.local <- /logicalnetworks/HNVPA/subnets/10.10.12.0_24
 ```
-<!-- ev: pa-subnets -->
 
 Each node's server object now lists its zone's provider subnet. The loop is needed because `Add-SDNExpressVirtualNetworkPASubnet` in SDN Express 1.1.250 creates the subnets but attaches them to no server: its verbose output says "Found 0 servers." for both.
 
@@ -376,7 +362,6 @@ Get-NetworkControllerServer -ConnectionUri https://poc-s2d-bm-nc.poc-s2d-bm.loca
 poc-s2d-bm-spik.poc-s2d-bm.local state=Warning HostNotConnectedToController
 s2d-bm-n2.poc-s2d-bm.local state=Warning HostNotConnectedToController
 ```
-<!-- ev: host-warning -->
 
 Both servers showed `Warning` with `HostNotConnectedToController`, and they stayed that way in the lab even after chapter 27's VMs passed traffic and their network interfaces showed `Success`. A trace of the host's HTTP service showed the controller calling `https://<host>/hostAgent/VSwitchRunningState` and receiving an empty answer; why the answer was empty is not known. In the lab the warning did not stop the virtual network; judge the deployment by the VM network interfaces' state in chapter 27.
 

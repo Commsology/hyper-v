@@ -1,6 +1,5 @@
 # Harden Windows and Linux VMs on Hyper-V with scripts
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-12-02 -->
 
 Check a Windows Server VM and an Ubuntu 24.04 VM against CIS-based settings, apply the Safe tier with one script for each, and confirm the VMs still work.
 
@@ -17,7 +16,7 @@ Chapter 44 of the series, in the part "Operate the lab". By the end you will hav
 
 ![Three rows. Each row has a control table, a script that reads it and what the script hardens. The host table and script harden the Hyper-V nodes, the Windows VM table and script harden a Windows Server VM, and the Linux table and script harden an Ubuntu 24.04 VM. The two PowerShell scripts load the same engine file. Three notes state that every run checks, applies the Safe tier and checks again, that opt-in tiers run only when named, and that domain controller and LAPS controls are listed and never applied. Each script ran on a lab machine.](images/44/vm-hardening-scripts.drawio.svg)
 
-The diagram shows which file feeds which script. Each control table is data: one row per setting, with the value to set. Each script reads its table, compares each setting on the machine with the target, and writes only the settings that differ. The Windows VM script and the host script load the same engine file, `HostHardening.ps1`. The Linux script is a separate bash file with the same loop. [Download the editable diagram](images/44/vm-hardening-scripts.drawio.svg). <!-- ev: diagram -->
+The diagram shows which file feeds which script. Each control table is data: one row per setting, with the value to set. Each script reads its table, compares each setting on the machine with the target, and writes only the settings that differ. The Windows VM script and the host script load the same engine file, `HostHardening.ps1`. The Linux script is a separate bash file with the same loop. [Download the editable diagram](images/44/vm-hardening-scripts.drawio.svg). 
 
 ## Terms used in this tutorial
 
@@ -57,7 +56,7 @@ Invoke-Command -Session $s -ScriptBlock {
 }
 ```
 
-The folder `C:\ProgramData\VmHardeningLab` holds the three files. On the lab VM the three file names printed with their hashes. The script reads the table next to itself, so the three files stay in one folder. <!-- ev: copy -->
+The folder `C:\ProgramData\VmHardeningLab` holds the three files. On the lab VM the three file names printed with their hashes. The script reads the table next to itself, so the three files stay in one folder. 
 
 ## Step 2: Check the VM before you change it
 
@@ -69,7 +68,7 @@ Invoke-Command -Session $s -ScriptBlock { & C:\ProgramData\VmHardeningLab\harden
 
 The output starts with `Mode: check` and `Controls in scope: 252`, lists each control as `[PASS]` or `[FAIL]` with the current and target value, and ends with `Failing controls: N of 252`. The exit code is N.
 
-The starting state of the lab VM was 52 of 252 settings passing and 200 not passing. <!-- ev: check-before -->
+The starting state of the lab VM was 52 of 252 settings passing and 200 not passing. 
 
 ## Step 3: Apply the Safe tier
 
@@ -81,7 +80,7 @@ Invoke-Command -Session $s -ScriptBlock { & C:\ProgramData\VmHardeningLab\harden
 
 ![PowerShell output of harden-windows-vm.ps1. The header reads Mode: apply, Tiers: Safe and Controls in scope: 252. Six lines marked FIXED show settings that were not set and now are, then the line "198 FIXED and 52 PASS lines in all". Two lines marked SKIPPED show the Public profile firewall settings. A summary table reads Safe 252 total, 250 passing, 2 failing, and the last line reads Failing controls: 2 of 252.](images/44/windows-apply-safe.png)
 
-The image shows lines of the run output: the start, six of the changed controls, the two skipped controls and the end. The script changed 198 controls and left 52 as they were. It skipped two controls: `Windows Firewall: Public: Settings: Apply local firewall rules` and `Apply local connection security rules`. The VM's one network adapter was on the Public profile, and these two settings would block that adapter's local firewall rules, so the script leaves them until no adapter is on the Public profile. The exit code was 2, the number of controls still failing. The script wrote a JSON log to `C:\ProgramData\VmHardening\` in the VM and did not restart the VM. <!-- ev: apply --><!-- ev: guard -->
+The image shows lines of the run output: the start, six of the changed controls, the two skipped controls and the end. The script changed 198 controls and left 52 as they were. It skipped two controls: `Windows Firewall: Public: Settings: Apply local firewall rules` and `Apply local connection security rules`. The VM's one network adapter was on the Public profile, and these two settings would block that adapter's local firewall rules, so the script leaves them until no adapter is on the Public profile. The exit code was 2, the number of controls still failing. The script wrote a JSON log to `C:\ProgramData\VmHardening\` in the VM and did not restart the VM. 
 
 ## Step 4: Check again and run the apply a second time
 
@@ -94,7 +93,7 @@ Invoke-Command -Session $s -ScriptBlock { & C:\ProgramData\VmHardeningLab\harden
 
 ![PowerShell output of harden-windows-vm.ps1 -Check. The header reads Mode: check and Controls in scope: 252. Six PASS lines show the current value equal to the target. The line "250 PASS lines in all" follows. Two FAIL lines show the two Public profile firewall settings with the current value NotConfigured. The summary reads Safe 252 total, 250 passing, 2 failing.](images/44/windows-check-after.png)
 
-The check read 250 of 252 passing, and the same two controls failing. The second apply changed nothing: it printed no `[FIXED]` line, and the same two controls stayed skipped. A script that changes only what differs gives the same result each time it runs. <!-- ev: check-after -->
+The check read 250 of 252 passing, and the same two controls failing. The second apply changed nothing: it printed no `[FIXED]` line, and the same two controls stayed skipped. A script that changes only what differs gives the same result each time it runs. 
 
 ## Step 5: Confirm that the VM still works
 
@@ -110,7 +109,7 @@ $s2 = New-PSSession -VMName poc-s2d-bm-vm-02 -Credential $cred
 $s2.State
 ```
 
-On the lab VM the state was the same before and after the three runs. `WinRM` and `TermService` were `Running` and `sshd` was `Stopped`, as before. `C:` was `FullyEncrypted` with protection `On` and the protectors `Tpm` and `RecoveryPassword`. `fluent-bit`, the log agent of [chapter 41](41-monitor-and-log-the-vms-in-the-cluster.md), was `Running`. A new PowerShell Direct session opened and the VM answered. In this first run the VM had no IPv4 address (only the link-local address `169.254.14.93`) and only port 5985 listened, before and after. Step 6 gives the VM its VPC address and repeats the test. The Safe tier does not change WinRM authentication, SSH or BitLocker. <!-- ev: still-works -->
+On the lab VM the state was the same before and after the three runs. `WinRM` and `TermService` were `Running` and `sshd` was `Stopped`, as before. `C:` was `FullyEncrypted` with protection `On` and the protectors `Tpm` and `RecoveryPassword`. `fluent-bit`, the log agent of [chapter 41](41-monitor-and-log-the-vms-in-the-cluster.md), was `Running`. A new PowerShell Direct session opened and the VM answered. In this first run the VM had no IPv4 address (only the link-local address `169.254.14.93`) and only port 5985 listened, before and after. Step 6 gives the VM its VPC address and repeats the test. The Safe tier does not change WinRM authentication, SSH or BitLocker. 
 
 ## Step 6: Give the VM its VPC address and test the network
 
@@ -150,7 +149,7 @@ net view \\$t
 
 Caption: Network tests of the VM at 10.10.1.20 after the Safe tier.
 
-The Windows Firewall log of the Public profile, which the Safe tier turned on for dropped and allowed packets, explains the table. It listed `ALLOW` for TCP 5985 from node 1 and the domain controller and `DROP` for TCP 5985 from node 2. The enabled inbound rule `Windows Remote Management (HTTP-In)` for the Public profile allows only the local subnet, and node 2 is on another subnet. Port 3389 had no listener in the VM and `sshd` was stopped. The log listed `DROP` for TCP 445 from all three machines, because no File and Printer Sharing rule for SMB was enabled on this VM. The script writes firewall profile properties only and no firewall rules. The VM's `ICMPv4` echo rule was enabled for every profile. <!-- ev: dhcp-cause --><!-- ev: renew --><!-- ev: vfp --><!-- ev: reachability --><!-- ev: rerun -->
+The Windows Firewall log of the Public profile, which the Safe tier turned on for dropped and allowed packets, explains the table. It listed `ALLOW` for TCP 5985 from node 1 and the domain controller and `DROP` for TCP 5985 from node 2. The enabled inbound rule `Windows Remote Management (HTTP-In)` for the Public profile allows only the local subnet, and node 2 is on another subnet. Port 3389 had no listener in the VM and `sshd` was stopped. The log listed `DROP` for TCP 445 from all three machines, because no File and Printer Sharing rule for SMB was enabled on this VM. The script writes firewall profile properties only and no firewall rules. The VM's `ICMPv4` echo rule was enabled for every profile. 
 
 ## Step 7: Read the opt-in groups with Check mode
 
@@ -176,7 +175,7 @@ The run read 342 controls and 42 of them failed. The table lists each group, how
 
 Caption: Opt-in groups of the Windows VM script.
 
-The remaining 35 controls are domain controller settings and LAPS settings. The script lists them and never applies them, because they apply to a domain controller or need a domain schema extension. None of the opt-in groups was applied on the lab VM. The writers for user rights, SMB, services and the other groups were not run. The host script `harden-host.ps1` applied its opt-in tiers on the three lab nodes: the LSA lock and virtualization-based security tiers were applied one node at a time with a drain, a reboot and a resume, and after the reboot of node 1 the SDN ApiService cluster role and a non-clustered VM were started by hand. <!-- ev: opt-in --><!-- ev: locked-groups --><!-- ev: not-applicable -->
+The remaining 35 controls are domain controller settings and LAPS settings. The script lists them and never applies them, because they apply to a domain controller or need a domain schema extension. None of the opt-in groups was applied on the lab VM. The writers for user rights, SMB, services and the other groups were not run. The host script `harden-host.ps1` applied its opt-in tiers on the three lab nodes: the LSA lock and virtualization-based security tiers were applied one node at a time with a drain, a reboot and a resume, and after the reboot of node 1 the SDN ApiService cluster role and a non-clustered VM were started by hand. 
 
 ## Harden an Ubuntu 24.04 VM
 
@@ -194,7 +193,7 @@ sudo sh -c 'cd /root/hardening && sha256sum -c repo.sha'
 sudo cp -a /etc/ssh/sshd_config /etc/ssh/sshd_config.d /etc/sysctl.d /etc/ufw /etc/pam.d /etc/login.defs /etc/modprobe.d /etc/issue /etc/issue.net /root/hardening-backup/
 ```
 
-`sha256sum -c` printed `OK` for both files. The script never runs from `/tmp`. The backup is the way back, because a clustered VM has no snapshot taken for this chapter. Two more safeguards were in place for every apply in the lab. A second SSH session stayed open from node 2 and wrote a time stamp to a file every five seconds. A systemd timer, `systemd-run --on-active=10min`, ran a revert script that removed the script's files and restored the permissions and the live network settings, and the timer was stopped after a new login worked. The revert script never ran. <!-- ev: linux-prepare -->
+`sha256sum -c` printed `OK` for both files. The script never runs from `/tmp`. The backup is the way back, because a clustered VM has no snapshot taken for this chapter. Two more safeguards were in place for every apply in the lab. A second SSH session stayed open from node 2 and wrote a time stamp to a file every five seconds. A systemd timer, `systemd-run --on-active=10min`, ran a revert script that removed the script's files and restored the permissions and the live network settings, and the timer was stopped after a new login worked. The revert script never ran. 
 
 ### Check, apply the Safe tier and check again
 
@@ -205,11 +204,11 @@ sudo /root/hardening/harden-linux-vm.sh --check
 sudo /root/hardening/harden-linux-vm.sh
 ```
 
-The first check read 74 Safe controls and 37 of them failed, exit code 37. The apply printed 37 `[FIXED]` lines with the value before and after, left 37 as they were, and ended with `Failing controls: 0 of 74`. The second check read 0 failing. The second apply printed no `[FIXED]` line. The script wrote a log file with a unique name into `/var/log/vm-hardening/`, a directory owned by root with mode 700; each log file has mode 600 and a second run writes a second file. The Safe tier changed network `sysctl` values, the SSH daemon (logging level, `MaxAuthTries`, `X11Forwarding`, `LoginGraceTime`, `ClientAliveInterval`, `MaxStartups` and the login banner), the permissions of `/etc/ssh/sshd_config` and the cron directories, five kernel modules, password aging and hashing for new accounts and the login banners. <!-- ev: linux-safe -->
+The first check read 74 Safe controls and 37 of them failed, exit code 37. The apply printed 37 `[FIXED]` lines with the value before and after, left 37 as they were, and ended with `Failing controls: 0 of 74`. The second check read 0 failing. The second apply printed no `[FIXED]` line. The script wrote a log file with a unique name into `/var/log/vm-hardening/`, a directory owned by root with mode 700; each log file has mode 600 and a second run writes a second file. The Safe tier changed network `sysctl` values, the SSH daemon (logging level, `MaxAuthTries`, `X11Forwarding`, `LoginGraceTime`, `ClientAliveInterval`, `MaxStartups` and the login banner), the permissions of `/etc/ssh/sshd_config` and the cron directories, five kernel modules, password aging and hashing for new accounts and the login banners. 
 
 ### Confirm that the VM still works
 
-After each apply, a new SSH login from node 2 with the key succeeded, `sudo` worked, the VM answered a ping to the gateway `10.10.1.1` and resolved a name, and the file that the open second session wrote kept updating. From the second domain controller, TCP port 22 of the VM was open and the SSH banner read `SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20`. `Get-ClusterGroup hv-harden-lin01` on node 1 showed `Online`, and the VM was `Running` on node 1 with an uptime of 49 minutes after the last run, so it was not restarted. <!-- ev: linux-works -->
+After each apply, a new SSH login from node 2 with the key succeeded, `sudo` worked, the VM answered a ping to the gateway `10.10.1.1` and resolved a name, and the file that the open second session wrote kept updating. From the second domain controller, TCP port 22 of the VM was open and the SSH banner read `SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.20`. `Get-ClusterGroup hv-harden-lin01` on node 1 showed `Online`, and the VM was `Running` on node 1 with an uptime of 49 minutes after the last run, so it was not restarted. 
 
 ## Apply the Linux opt-in groups one at a time
 
@@ -227,16 +226,15 @@ Each group has a name for `--include`. A read-only check of every group read 127
 
 Caption: Opt-in groups of the Linux VM script on the lab VM.
 
-A group that fails a guard prints `[SKIPPED]` with the reason and counts as failing. After the firewall group, the VM answered a ping from node 2 and TCP port 22 was open, and TCP port 8080, which has no rule, was closed. After a restart of the `ufw` service the check of Safe and every group but audit read 0 failing of 107, and the 20 audit controls were the only ones left failing. <!-- ev: linux-optin -->
+A group that fails a guard prints `[SKIPPED]` with the reason and counts as failing. After the firewall group, the VM answered a ping from node 2 and TCP port 22 was open, and TCP port 8080, which has no rule, was closed. After a restart of the `ufw` service the check of Safe and every group but audit read 0 failing of 107, and the 20 audit controls were the only ones left failing. 
 
 Four details of the real system differ from what a reader may expect:
 
 - **`PermitRootLogin no` is applied when the first user has sudo from `sudoers.d`.** The `sudo` group of a cloud image has no member. The script accepts a user who is named with `ALL` in a file in `/etc/sudoers.d`, or a member of the `sudo` group, as an administrator, and skips the control when there is neither.
 - **UFW rules and defaults are read from files while UFW is off.** An inactive UFW prints only `Status: inactive`. The script then reads the rules from `/etc/ufw/user.rules` and the defaults from `/etc/default/ufw`.
 - **UFW sets its own `sysctl` values when it starts.** UFW applies `/etc/ufw/sysctl.conf` after `sysctl.d`, and the file on the lab VM set `log_martians` to 0. The script writes the Safe value into that file as well, so the setting stays after `systemctl restart ufw`.
-- **A per-interface reverse path filter keeps its value.** The kernel uses the larger of the `all` and the interface value ([kernel documentation](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)). `eth0` stayed at `2` (loose) after the routing group wrote `1` for `all` and `default`. <!-- ev: linux-differences -->
+- **A per-interface reverse path filter keeps its value.** The kernel uses the larger of the `all` and the interface value ([kernel documentation](https://www.kernel.org/doc/html/latest/networking/ip-sysctl.html)). `eth0` stayed at `2` (loose) after the routing group wrote `1` for `all` and `default`. 
 
-<!-- ev: linux-not-run -->
 
 ## What to expect
 

@@ -1,6 +1,5 @@
 # Map VMware vSphere concepts to Hyper-V on IBM Cloud VPC
 
-<!-- evidence: cited -->
 
 Match vSphere terms to Hyper-V, Failover Clustering and Storage Spaces Direct, and see where the IBM Cloud VPC design differs. The mapping is approximate.
 
@@ -38,7 +37,6 @@ Five differences change the design more than any other.
 3. **Storage and compute are one cluster.** Storage Spaces Direct runs on the same nodes as the VMs, so a node failure takes away compute and a share of storage together.
 4. **IBM supports the operating system image, not the Hyper-V configuration.** IBM's stock Windows image FAQ states that "troubleshooting or supporting the Hyper-V configuration is not supported" ([FAQ for Microsoft Windows Server stock images](https://cloud.ibm.com/docs/vpc?topic=vpc-windows-server-stock-images-faq)). [Limits and support](reference-limits-and-support.md) lists who supports what.
 5. **The VPC, not the hypervisor, owns the physical network.** A VM reaches the VPC through a VPC VLAN interface or an SDN appliance. [VM networking](#vm-networking) describes both.
-<!-- ev: ibm-support-faq -->
 
 ## Concept mapping
 
@@ -76,9 +74,9 @@ Caption: Approximate mapping of VMware networking terms to Hyper-V terms.
 
 A Hyper-V VM has a generation, a memory mode and disks in the VHDX format. Each setting in this section differs from vSphere in a way that matters when you create the first VM.
 
-**Generation.** Microsoft recommends generation 2 VMs unless the guest OS, the disk or the boot method needs generation 1, and states that a VM's generation cannot be changed after the VM is created. A generation 2 VM has a maximum boot volume of 64 TB, and a generation 1 VM has 2 TB for a VHDX ([Generation 1 or 2 VM](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/plan/should-i-create-a-generation-1-or-2-virtual-machine-in-hyper-v)). <!-- ev: ms-generation -->
+**Generation.** Microsoft recommends generation 2 VMs unless the guest OS, the disk or the boot method needs generation 1, and states that a VM's generation cannot be changed after the VM is created. A generation 2 VM has a maximum boot volume of 64 TB, and a generation 1 VM has 2 TB for a VHDX ([Generation 1 or 2 VM](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/plan/should-i-create-a-generation-1-or-2-virtual-machine-in-hyper-v)). 
 
-**Memory.** Hyper-V reserves memory for the management host OS, and for the cluster services when the host is in a failover cluster. Dynamic Memory lets a VM's memory change between a minimum and a maximum ([Dynamic Memory overview](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/dynamic-memory)). The reserve counts against the 256 GiB of a `bx3d-metal-48x256` node. The design sizes the cluster so that one node can run every VM; [Size the cluster](reference-architecture.md#size-the-cluster) gives the checks. <!-- ev: ms-dynamic-memory -->
+**Memory.** Hyper-V reserves memory for the management host OS, and for the cluster services when the host is in a failover cluster. Dynamic Memory lets a VM's memory change between a minimum and a maximum ([Dynamic Memory overview](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/dynamic-memory)). The reserve counts against the 256 GiB of a `bx3d-metal-48x256` node. The design sizes the cluster so that one node can run every VM; [Size the cluster](reference-architecture.md#size-the-cluster) gives the checks. 
 
 **Checkpoints.** A Hyper-V checkpoint is the nearest match for a vSphere snapshot. [Microsoft's checkpoint page](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/checkpoints) describes its types. No chapter of this site creates a checkpoint.
 
@@ -98,7 +96,6 @@ Four facts differ from a vSphere design on physical NICs:
 - **There is no RDMA.** On both nodes `Get-NetAdapterRdma` listed no physical adapter, so storage traffic between the nodes uses TCP (`HV-NET-REQD-002`).
 - **Jumbo frames are set on the host adapter.** The design sets the jumbo packet value to 9014, which gives an MTU of 9000 (`HV-NET-REQD-005`).
 - **Security groups replace host firewall zones.** A VPC security group applies to a server's interface, and a VLAN interface has its own security groups. The design allows inbound traffic from `10.0.0.0/8` only (`HV-SEC-REQD-001`).
-<!-- ev: ibm-network-shared-bandwidth -->
 
 [Physical and VPC network](reference-architecture.md#physical-and-vpc-network) and [Security](reference-architecture.md#security) hold the requirements with their justification.
 
@@ -110,11 +107,11 @@ A VM gets a network in one of two ways, and the choice decides whether the VM ca
 
 Callout 1 is the per-VM VLAN interface: the VM has a VPC address and VPC security group rules, and keeps its address only on nodes in one zone. Callout 2 is the SDN virtual network: VMs keep their addresses on nodes in both zones, and VXLAN carries the traffic between the nodes. Callout 3 is the appliance VM that connects the virtual network to the VPC. [Download the editable diagram](images/ra/ra-vm-networking.drawio.svg).
 
-An NSX overlay and a Hyper-V SDN virtual network both encapsulate VM traffic between hosts. The Windows SDN stack is a different product with its own Network Controller, and [Microsoft's SDN page](https://learn.microsoft.com/en-us/windows-server/networking/sdn/software-defined-networking) describes it. Chapters [25](25-connect-a-hyper-v-vm-to-the-vpc-with-a-vlan-interface.md), [26](26-deploy-the-network-controller-on-the-cluster.md) and [27](27-connect-hyper-v-vms-across-zones-with-sdn.md) build each pattern. [Limits and support](reference-limits-and-support.md#design-limits) lists what each pattern cannot do: the SDN design has one appliance VM and one Network Controller REST address. Microsoft's page also states that "SDN isn't supported on stretched (multi-site) clusters." The two nodes are in different zones and subnets, and the design removes the automatic sites, so whether Microsoft counts this cluster as stretched is not settled. Ask Microsoft before a production use. <!-- ev: ms-sdn -->
+An NSX overlay and a Hyper-V SDN virtual network both encapsulate VM traffic between hosts. The Windows SDN stack is a different product with its own Network Controller, and [Microsoft's SDN page](https://learn.microsoft.com/en-us/windows-server/networking/sdn/software-defined-networking) describes it. Chapters [25](25-connect-a-hyper-v-vm-to-the-vpc-with-a-vlan-interface.md), [26](26-deploy-the-network-controller-on-the-cluster.md) and [27](27-connect-hyper-v-vms-across-zones-with-sdn.md) build each pattern. [Limits and support](reference-limits-and-support.md#design-limits) lists what each pattern cannot do: the SDN design has one appliance VM and one Network Controller REST address. Microsoft's page also states that "SDN isn't supported on stretched (multi-site) clusters." The two nodes are in different zones and subnets, and the design removes the automatic sites, so whether Microsoft counts this cluster as stretched is not settled. Ask Microsoft before a production use. 
 
 ## Storage
 
-Storage Spaces Direct pools the local NVMe drives of the nodes. Microsoft states that it combines the internal drives of 2 to 16 servers into one pool, with cache, tiers and resiliency configured automatically ([Storage Spaces Direct overview](https://learn.microsoft.com/en-us/windows-server/storage/storage-spaces/storage-spaces-direct-overview)). <!-- ev: ms-s2d-overview -->
+Storage Spaces Direct pools the local NVMe drives of the nodes. Microsoft states that it combines the internal drives of 2 to 16 servers into one pool, with cache, tiers and resiliency configured automatically ([Storage Spaces Direct overview](https://learn.microsoft.com/en-us/windows-server/storage/storage-spaces/storage-spaces-direct-overview)). 
 
 [![The storage view: eight NVMe drives, four on each node, form one Storage Spaces Direct pool of 61.44 TB; reserved capacity of one drive per node; three resiliency types with their copies and usable capacity; and cluster shared volumes owned by one node each.](images/ra/ra-storage.drawio.svg)](images/ra/ra-storage.drawio.svg)
 
@@ -142,13 +139,13 @@ A failover cluster keeps the VMs running when a node fails and decides which par
 
 Callout 1 is the loss of `eu-de-2`, the zone of node 1, which was tested: node 1 was powered off, nodes 2 and 3 and the witness kept the cluster online, and the VMs restarted on the other nodes 4 minutes 33 seconds after the power-off. Callout 2 is the loss of `eu-de-3`, the zone of nodes 2 and 3: the two node votes go at once, the witness gets no vote in time, and the cluster stops. It is calculated from Microsoft's quorum table and was not tested. One node in each of three zones avoids it. Callout 3 is the loss of the witness's zone, `eu-de-1`: the witness holds no vote while three nodes are up, so the cluster keeps three of three node votes. It was not tested. The domain controller is in `eu-de-2` and stayed up in the test. [Download the editable diagram](images/ra/ra-zone-failure.drawio.svg).
 
-**Cluster addresses.** An on-premises cluster address moves between nodes without network changes. In a VPC, a route has one fixed next hop, so the design gives each cluster IP and the Network Controller REST address one address in each node subnet and one /32 route to the node in that subnet. Only the address in the owner's subnet is online, so no route changes on a failover (`HV-AVL-REQD-006`). <!-- ev: rest-failover -->
+**Cluster addresses.** An on-premises cluster address moves between nodes without network changes. In a VPC, a route has one fixed next hop, so the design gives each cluster IP and the Network Controller REST address one address in each node subnet and one /32 route to the node in that subnet. Only the address in the owner's subnet is online, so no route changes on a failover (`HV-AVL-REQD-006`). 
 
-**Live migration.** Microsoft states that live migration moves running VMs between hosts without perceived downtime, and that since Windows Server 2016 it works without Failover Clustering ([Live migration overview](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/manage/live-migration-overview)). [Chapter 21](21-live-migrate-a-vm-between-nodes.md) moves a VM between the nodes. <!-- ev: ms-live-migration -->
+**Live migration.** Microsoft states that live migration moves running VMs between hosts without perceived downtime, and that since Windows Server 2016 it works without Failover Clustering ([Live migration overview](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/manage/live-migration-overview)). [Chapter 21](21-live-migrate-a-vm-between-nodes.md) moves a VM between the nodes. 
 
-**Load balancing.** The cluster in this design has no feature that moves VMs to balance load. SCVMM has dynamic optimization, which live-migrates VMs and VHDs within a host cluster to balance load ([Dynamic optimization and power optimization](https://learn.microsoft.com/en-us/system-center/vmm/vm-optimization)). The same page states that VMM does not support site-aware or stretched clusters, and does not consider site fault domains when it calculates optimization. Whether dynamic optimization works on this cluster was not tested. <!-- ev: ms-vmm-do -->
+**Load balancing.** The cluster in this design has no feature that moves VMs to balance load. SCVMM has dynamic optimization, which live-migrates VMs and VHDs within a host cluster to balance load ([Dynamic optimization and power optimization](https://learn.microsoft.com/en-us/system-center/vmm/vm-optimization)). The same page states that VMM does not support site-aware or stretched clusters, and does not consider site fault domains when it calculates optimization. Whether dynamic optimization works on this cluster was not tested. 
 
-**Backup and replication.** The design backs up the cluster with Veeam Backup & Replication and replicates VMs to a standalone Hyper-V host. The requirements are in [Backup and replication](reference-architecture.md#backup-and-replication). Disaster recovery to a second region is not tested.
+**Backup and replication.** The design backs up the cluster with Veeam Backup & Replication and replicates VMs to a standalone Hyper-V host. The requirements are in [Backup and replication](reference-architecture.md#backup-and-replication). [Chapter 37](37-replicate-vms-to-a-second-region-with-veeam.md) replicates VMs from `eu-de` to a host in `eu-es`, fails them over and fails one back. The loss of the `eu-de` region itself was not tested.
 
 ## Management plane
 
@@ -163,7 +160,7 @@ Four tools share the work of vCenter. Each row states what the design uses it fo
 
 Caption: Management tools and their state in this design.
 
-Microsoft describes Windows Admin Center as "a browser-based management product for Windows Server infrastructure" with an Administration Mode for servers and clusters, and a Virtualization Mode for large-scale Hyper-V environments ([Windows Admin Center overview](https://learn.microsoft.com/en-us/windows-server/manage/windows-admin-center/overview)). It describes VMM as software that "can add, provision, and manage Hyper-V and VMware virtualization hosts and clusters" ([System Center VMM overview](https://learn.microsoft.com/en-us/system-center/vmm/overview)). <!-- ev: ms-wac-vmm -->
+Microsoft describes Windows Admin Center as "a browser-based management product for Windows Server infrastructure" with an Administration Mode for servers and clusters, and a Virtualization Mode for large-scale Hyper-V environments ([Windows Admin Center overview](https://learn.microsoft.com/en-us/windows-server/manage/windows-admin-center/overview)). It describes VMM as software that "can add, provision, and manage Hyper-V and VMware virtualization hosts and clusters" ([System Center VMM overview](https://learn.microsoft.com/en-us/system-center/vmm/overview)). 
 
 [Chapter 28](28-manage-the-cluster-with-scvmm.md) is the tested SCVMM procedure; SCVMM templates and dynamic optimization are not tested. SCVMM needs System Center licences, which [Licensing and cost](reference-licensing-and-cost.md#system-center-and-scvmm) prices.
 
@@ -183,7 +180,7 @@ The table maps common vSphere tasks to the Hyper-V task of this design.
 
 Caption: Approximate mapping of vSphere tasks to Hyper-V tasks.
 
-Cluster-Aware Updating ran once without an update to install, so no node drained or restarted.
+On 9 December 2026 Cluster-Aware Updating installed a cumulative update on all three nodes, one node at a time. A VM with a VPC address on a VLAN interface was unreachable while it ran on another node.
 
 ## Licensing and support
 
@@ -191,9 +188,9 @@ Windows Server Datacenter on IBM Cloud bare metal is charged by the hour through
 
 ## Moving VMs from VMware
 
-Migration from VMware vSphere to this cluster is not tested. No tool, command or result for it is on this site.
+[Chapter 38](38-move-a-vm-from-vsphere-to-hyper-v-with-veeam.md) moves VMware vSphere VMs to Hyper-V with Veeam Backup & Replication. One run moved a Windows Server 2022 VM onto a cluster node and registered it as a cluster role.
 
-Microsoft documents one route: the SCVMM Convert Virtual Machine wizard. Its page states that the VMware VM must be powered off, that VMware Tools must be uninstalled from the guest, and that VMs with virtual hard disks on an IDE bus cannot be converted ([Convert VMware VMs to Hyper-V in the VMM fabric](https://learn.microsoft.com/en-us/system-center/vmm/vm-convert-vmware)). That route needs SCVMM, which [chapter 28](28-manage-the-cluster-with-scvmm.md) builds; the conversion itself was not run. <!-- ev: ms-vmm-convert -->
+Microsoft documents one route: the SCVMM Convert Virtual Machine wizard. Its page states that the VMware VM must be powered off, that VMware Tools must be uninstalled from the guest, and that VMs with virtual hard disks on an IDE bus cannot be converted ([Convert VMware VMs to Hyper-V in the VMM fabric](https://learn.microsoft.com/en-us/system-center/vmm/vm-convert-vmware)). That route needs SCVMM, which [chapter 28](28-manage-the-cluster-with-scvmm.md) builds. [Chapter 38](38-move-a-vm-from-vsphere-to-hyper-v-with-veeam.md#convert-with-scvmm-2025-instead-of-veeam) records a conversion onto a cluster node with this route. The converted VM was not started, so the guest after the conversion is not recorded. 
 
 ## Next steps
 

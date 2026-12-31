@@ -59,7 +59,6 @@ Resolve-DnsName poc-s2d-bm-nc.poc-s2d-bm.local -Type A | Format-Table Name, IPAd
 ```
 
 The output shows `ApiService`, `IPv4 Address 10.10.1.60` and `poc-s2d-bm-nc` `Online`, and `IPv4 Address 10.10.2.60` `Offline`. Each of the eight Network Controller replicas shows `Ready` on node 1.
-<!-- ev: baseline -->
 
 From node 2, which does not own the role, read the controller's state over REST. Node 2 is the non-owner, and a call from the owner returns 401:
 
@@ -75,7 +74,6 @@ servers http 200 items 2 states Succeeded/Warning,Succeeded/Warning
 virtualNetworks http 200 items 1 states Succeeded/
 networkInterfaces http 200 items 3 states Succeeded/Success,Succeeded/Success,Succeeded/Success
 ```
-<!-- ev: rest-health -->
 
 The output shows both servers with provisioning state `Succeeded` and configuration state `Warning`. The warning is `HostNotConnectedToController`, the same warning as in chapter 26 step 8. The virtual network and the three network interfaces are `Succeeded`.
 
@@ -100,7 +98,6 @@ res IPv4 Address 10.10.1.60 Offline
 res IPv4 Address 10.10.2.60 Online
 res poc-s2d-bm-nc Online
 ```
-<!-- ev: move-to-node2 -->
 
 The role came online on node 2 with `10.10.2.60`, in 7.6 seconds in this run. Other runs took 5.4 and 8.1 seconds. The replica of `ApiService` showed `Ready` on node 2 and the seven other replicas stayed `Ready` on node 1.
 
@@ -114,10 +111,8 @@ Get-ClusterResource poc-s2d-bm-nc | Get-ClusterParameter -Name StatusDNS, HostRe
 ```
 
 The output shows `10.10.2.60` with a TTL of 1200 seconds and `StatusDNS` of `0`. `StatusDNS` 0 means the update succeeded. A client that cached the old record can keep using `10.10.1.60` until its TTL ends.
-<!-- ev: dns-move -->
 
 From node 1, which is now the non-owner, run the REST loop of step 1 again. After the service name fix at the end of this chapter, the calls returned HTTP 200 with the same counts and states as before the move. From the workstation outside the cluster, `10.10.2.60` answered on port 443 with a 401, which shows that the address is routed and the service answers; a call without Kerberos credentials is refused.
-<!-- ev: rest-node2 -->
 
 ## Step 4: Move ApiService back and compare
 
@@ -137,7 +132,6 @@ res IPv4 Address 10.10.1.60 Online
 res IPv4 Address 10.10.2.60 Offline
 res poc-s2d-bm-nc Online
 ```
-<!-- ev: move-back -->
 
 The record resolved to `10.10.1.60` again. From node 2, REST returned HTTP 200 with two servers (`Succeeded` and `Warning`), one virtual network and three network interfaces, all in the states of step 1. The replicas were `Ready`.
 
@@ -149,7 +143,6 @@ The first move in the lab failed. The cluster logged `IPv4 Address 10.10.1.60` a
 Start-ClusterResource -Name 'IPv4 Address 10.10.2.60'
 ```
 
-<!-- ev: first-move-failed -->
 
 ## If the name or REST fails on node 2
 
@@ -158,7 +151,6 @@ Three problems appeared after the role came online on node 2, and each has a fix
 - **The name still resolved to `10.10.1.60`.** A static A record from an earlier build owned the name. The zone accepts only secure updates, so the cluster's update failed with `StatusDNS` 9005. Delete the static record, then run `Get-ClusterResource poc-s2d-bm-nc | Update-ClusterNetworkNameResource`.
 - **REST on `10.10.2.60` presented node 2's own certificate.** The certificate binding of the HTTP service existed only for `10.10.1.60:443`. Add the same binding for `10.10.2.60:443` on both nodes.
 - **REST returned 401 whenever node 2 served it.** The service name `HTTP/poc-s2d-bm-nc.poc-s2d-bm.local` was registered on node 1's computer account. Remove it with `setspn -D`; the network name's computer object holds `HOST/` names that cover it.
-<!-- ev: three-fixes -->
 
 ## An alternative for a single-address design
 

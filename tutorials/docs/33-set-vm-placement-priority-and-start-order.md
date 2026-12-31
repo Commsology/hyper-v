@@ -1,6 +1,5 @@
 # Set VM placement, priority and start order on the cluster
 
-<!-- evidence: executed -->
 
 Set anti-affinity, a preferred owner, a priority and a start order for clustered VMs, and read the cluster's resiliency and VM balancing settings.
 
@@ -15,7 +14,7 @@ By the end of this chapter you will have:
 
 ![A clustered VM, a generation 2 VM with static memory, has four kinds of setting: an anti-affinity class that keeps partner VMs on different nodes, a preferred owner that names the node a move picks, a priority and group set that order the start, and the cluster's resiliency and balancing settings.](images/33/placement-settings.drawio.svg)
 
-The diagram shows the settings in this chapter. Callout 1 is the anti-affinity class (step 2). Callout 2 is the preferred owner (step 3). Callout 3 is the priority and the group set (step 4). Callout 4 is the resiliency and balancing settings (step 1). [Download the editable diagram](images/33/placement-settings.drawio.svg). <!-- ev: diagram -->
+The diagram shows the settings in this chapter. Callout 1 is the anti-affinity class (step 2). Callout 2 is the preferred owner (step 3). Callout 3 is the priority and the group set (step 4). Callout 4 is the resiliency and balancing settings (step 1). [Download the editable diagram](images/33/placement-settings.drawio.svg). 
 
 ## Before you begin
 
@@ -39,7 +38,7 @@ Get-Cluster | Select ResiliencyLevel,ResiliencyDefaultPeriod,QuarantineThreshold
 Get-VMHost | Select NumaSpanningEnabled
 ```
 
-On the lab cluster the values are `AlwaysIsolate`, 240 seconds, a quarantine threshold of 3 and a duration of 7200 seconds, `AutoBalancerMode` 2 and `AutoBalancerLevel` 1, and NUMA spanning `True`. Microsoft describes mode 2 as balancing "upon machine join and every 30 minutes", and level 1 as moving a VM when a host is more than 80 percent loaded ([VM load balancing](https://learn.microsoft.com/en-us/windows-server/failover-clustering/vm-load-balancing-overview)). The cluster can therefore move VMs without a command. <!-- ev: settings -->
+On the lab cluster the values are `AlwaysIsolate`, 240 seconds, a quarantine threshold of 3 and a duration of 7200 seconds, `AutoBalancerMode` 2 and `AutoBalancerLevel` 1, and NUMA spanning `True`. Microsoft describes mode 2 as balancing "upon machine join and every 30 minutes", and level 1 as moving a VM when a host is more than 80 percent loaded ([VM load balancing](https://learn.microsoft.com/en-us/windows-server/failover-clustering/vm-load-balancing-overview)). The cluster can therefore move VMs without a command. 
 
 Create VMs as generation 2: Microsoft recommends it, and a VM's generation cannot be changed after it is created ([Generation 1 or 2](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/plan/should-i-create-a-generation-1-or-2-virtual-machine-in-hyper-v)). The lab's VMs are generation 2 with 2 vCPU and 4096 MB of static memory. Microsoft states that "You can't use Virtual NUMA and dynamic memory features at the same time" ([Processor performance](https://learn.microsoft.com/en-us/windows-server/administration/performance-tuning/role/hyper-v-server/processor-performance)).
 
@@ -54,7 +53,7 @@ Move-ClusterVirtualMachineRole -Name poc-s2d-bm-vm-02 -MigrationType Live
 (Get-ClusterGroup poc-s2d-bm-vm-02).OwnerNode.Name
 ```
 
-The first move succeeded and put both VMs on `s2d-bm-n2`. The move without a node put `poc-s2d-bm-vm-02` on `poc-s2d-bm-spik`, the node that holds neither VM. <!-- ev: antiaffinity --> The class name does not stop a move that names a node. Microsoft describes a hard block as the cluster property `ClusterEnforcedAntiAffinity` set to 1, which was not tested.
+The first move succeeded and put both VMs on `s2d-bm-n2`. The move without a node put `poc-s2d-bm-vm-02` on `poc-s2d-bm-spik`, the node that holds neither VM.  The class name does not stop a move that names a node. Microsoft describes a hard block as the cluster property `ClusterEnforcedAntiAffinity` set to 1, which was not tested.
 
 Remove the class name when you finish: `(Get-ClusterGroup <VM>).AntiAffinityClassNames = $null`.
 
@@ -66,7 +65,7 @@ Move-ClusterVirtualMachineRole -Name poc-s2d-bm-vm-01 -MigrationType Live
 (Get-ClusterGroup poc-s2d-bm-vm-01).OwnerNode.Name
 ```
 
-`poc-s2d-bm-vm-01` was on `s2d-bm-n2`; the move without a node put it on `POC-S2D-BM-N3`, the preferred owner. <!-- ev: preferred --> A preferred owner chooses the node of a move that names none. Failover after the loss of a node was not tested with a preferred owner.
+`poc-s2d-bm-vm-01` was on `s2d-bm-n2`; the move without a node put it on `POC-S2D-BM-N3`, the preferred owner.  A preferred owner chooses the node of a move that names none. Failover after the loss of a node was not tested with a preferred owner.
 
 Clear the setting with an empty string. `-Owners @()` and `-Owners $null` leave the old value in place:
 
@@ -88,7 +87,7 @@ Add-ClusterGroupSetDependency -Name HvTier2 -Provider HvTier1
 Get-ClusterGroupSet -Name HvTier1,HvTier2 | Format-Table Name,GroupNames,ProviderNames,StartupDelayTrigger,StartupDelay
 ```
 
-The priorities read 3000 and 1000. The table shows `HvTier2` with the provider `HvTier1`, and both sets with `StartupDelayTrigger` `Delay` and `StartupDelay` 20. <!-- ev: groupsets --> The start order was not tested with a cold start or a node failure.
+The priorities read 3000 and 1000. The table shows `HvTier2` with the provider `HvTier1`, and both sets with `StartupDelayTrigger` `Delay` and `StartupDelay` 20.  The start order was not tested with a cold start or a node failure.
 
 Remove the dependency and the sets when you finish. `Remove-ClusterGroupSet` takes `-Name` and has no `-Force` parameter:
 

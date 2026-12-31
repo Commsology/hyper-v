@@ -1,6 +1,5 @@
 # Connect Hyper-V VMs across zones with an SDN network
 
-<!-- evidence: executed where=S2D-BM-CLUSTER lab, eu-de date=2026-11-27 -->
 
 Put two Hyper-V VMs in different VPC zones on one SDN virtual network, live-migrate one across zones with its address, and route the network to the VPC.
 
@@ -60,7 +59,6 @@ $vn = New-NetworkControllerVirtualNetwork -ConnectionUri $u -ResourceId 'probe-v
 ```text
 vnet: probe-vnet state=Updating
 ```
-<!-- ev: vnet -->
 
 A few seconds later, `(Get-NetworkControllerVirtualNetwork -ConnectionUri $u -ResourceId probe-vnet).Properties.ProvisioningState` returned `Succeeded`.
 
@@ -94,7 +92,6 @@ Run the same block again with `probe-ip2`, `192.168.100.11` and `probe-nic-02`.
 nic: instanceId=8bfae8ce-658b-460f-a8c0-27f7903d9d6c mac=001DD84F0005 prov=Succeeded
 nic: instanceId=2658d65f-67d8-406b-88b2-f84cf1f81998 mac=001DD84F0007 prov=Succeeded
 ```
-<!-- ev: nics -->
 
 Note each interface's instance ID and MAC address: step 3 gives them to the VMs. The lab paired them like this:
 
@@ -145,7 +142,6 @@ guest SDN-VM-A ip 192.168.100.11 mac 00-1D-D8-4F-00-07
 sdn-vm-b guest answered as SDN-VM-B after 1.4 min
 guest SDN-VM-B ip 192.168.100.10 mac 00-1D-D8-4F-00-05
 ```
-<!-- ev: vms -->
 
 Both guests had their addresses and the controller's MAC addresses. When each VM started, its node's host agent created the provider host adapters: `Get-ProviderAddress` listed `10.10.11.11` and `10.10.11.12` on VLAN 201 on node 1, and `10.10.12.11` and `10.10.12.12` on VLAN 202 on node 2. Add both VMs to the cluster with `Add-ClusterVirtualMachineRole -VMName <name> -Name <name>`.
 
@@ -181,7 +177,6 @@ Reply from 192.168.100.10: bytes=1372 time=2ms TTL=128
 ...
     Packets: Sent = 3, Received = 3, Lost = 0 (0% loss),
 ```
-<!-- ev: ping -->
 
 `sdn-vm-a` in `eu-de-2` reached `sdn-vm-b` in `eu-de-3` with no loss, at 2 to 3 milliseconds.
 
@@ -214,7 +209,6 @@ Remove-PSSession $s
 ping samples: 200, lost: 16
 lost samples (seconds since ping start): 17.6 LOST, 18.1 LOST, 18.6 LOST, 19.1 LOST, 19.6 LOST, 20.1 LOST, 20.6 LOST, 21.1 LOST, 21.6 LOST, 42.1 LOST, 42.6 LOST, 43.1 LOST, 43.6 LOST, 44.1 LOST, 44.6 LOST, 45.1 LOST
 ```
-<!-- ev: migrate -->
 
 The moves took 3.8 and 5.6 seconds, and `sdn-vm-b` kept `192.168.100.10` in both zones. The ping lost 9 samples, about 4.5 seconds, around the first move and 7 samples, about 3.5 seconds, around the second. Chapter 25's VLAN interface pattern lost the VM's network entirely on the same move across zones.
 
@@ -252,7 +246,6 @@ $vn = Get-NetworkControllerVirtualNetwork -ConnectionUri $u -ResourceId probe-vn
 gw nic: instanceId=74354dd3-b3e3-4048-b05b-0a93423e848b mac=001DD84F0009
 subnet route table: /routeTables/probe-rt vnet=Succeeded
 ```
-<!-- ev: route-table -->
 
 The subnet used `probe-rt`, and the virtual network was `Succeeded`.
 
@@ -270,7 +263,6 @@ ibmcloud is bare-metal-server-network-interface-create poc-s2d-bm-spike-02 --sub
 ```text
 {"name":"poc-s2d-bm-sdn-gw-nic","vlan":100,"mac_address":"02:00:0F:DF:02:D7","ip":"10.10.1.21","float":true,"status":"available"}
 ```
-<!-- ev: gw-vpc-nic -->
 
 The interface was `available` with the address `10.10.1.21` and the MAC address `02:00:0F:DF:02:D7`.
 
@@ -316,7 +308,6 @@ vpc adapter: / gw
 
 sdn-nat 192.168.100.0/24                   True
 ```
-<!-- ev: gw-vm -->
 
 The NAT was active, but after 90 seconds the `vpc` adapter still had no address: VPC DHCP did not answer it. Step 9 fixes that. The VM's settings show the two adapters:
 
@@ -348,7 +339,6 @@ vpc adapter: 10.10.1.21/24 gw 10.10.1.1
 appliance -> DC 10.10.1.6: True
 appliance -> sdn-vm-b 192.168.100.10: True
 ```
-<!-- ev: unmanaged -->
 
 The appliance had `10.10.1.21` from VPC DHCP and reached both networks. Now test from `sdn-vm-b` on node 2, in the other zone: an LDAP connection to the domain controller, an SMB connection to the file server, and the route the packets take:
 
@@ -372,7 +362,6 @@ Tracing route to 10.10.1.6 over a maximum of 4 hops
 
 Trace complete.
 ```
-<!-- ev: vpc-path -->
 
 `sdn-vm-b` reached the domain controller and the file server. The route went from the distributed router `192.168.100.1` to the appliance `192.168.100.4` and then to the domain controller. The VPC sees this traffic as coming from `10.10.1.21`, so VPC hosts cannot open connections to the VMs' `192.168.100.x` addresses.
 
@@ -387,7 +376,6 @@ nic probe-nic-01 ip=192.168.100.10 cfg=Success
 nic probe-nic-02 ip=192.168.100.11 cfg=Success
 nic probe-nic-gw ip=192.168.100.4 cfg=Success
 ```
-<!-- ev: nic-state -->
 
 Hyper-V Manager on node 1 and Failover Cluster Manager show the three VMs. The screenshots were taken after a later drain of node 2 had moved every role to node 1, so both test VMs ran on node 1:
 
