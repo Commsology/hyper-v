@@ -134,6 +134,6 @@ To clean up, delete the VM `vbr-xplat-lin01-hv` and the folder `V:\vbr-xplat` on
 
 ## Where these come from
 
-- Lab record: [cross-platform move](https://github.com/commsology/veeam-vbr-13-1/blob/main/evidence/63-hyper-v-xplat.md), in the repository `commsology/veeam-vbr-13-1`.
+- Lab record: [cross-platform move](https://github.com/commsology/veeam-vbr-13-1/blob/main/docs/63-hyper-v-xplat.md), in the repository `commsology/veeam-vbr-13-1`.
 - Microsoft Learn, [System requirements for Virtual Machine Manager](https://learn.microsoft.com/en-us/system-center/vmm/system-requirements?view=sc-vmm-2025), section VMware servers in the VMM fabric.
 - No Veeam documentation page is cited. The commands and results are from the lab run.

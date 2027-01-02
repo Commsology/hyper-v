@@ -35,7 +35,7 @@ The diagram shows which file feeds which script. Each control table is data: one
 
 - You have a Windows Server VM that you can reach from its Hyper-V host with PowerShell Direct, and its local Administrator password. The lab used `poc-s2d-bm-vm-02` (Windows Server 2025 Standard Evaluation, workgroup, vTPM and BitLocker from chapter 42) on node 1.
 - The VM runs on the node where you run the commands. Check with `Get-ClusterGroup <vm name>`. The steps never move, restart or stop the VM.
-- You have the three files `harden-windows-vm.ps1`, `HostHardening.ps1` and `windows-vm-controls.psd1` from `hyper-v-s2d-bm-poc/hardening/`, in the download [hyper-v-s2d-bm-poc.tar.gz](../hyper-v-s2d-bm-poc.tar.gz). Download it from this page and unpack it.
+- You have the three files `harden-windows-vm.ps1`, `HostHardening.ps1` and `windows-vm-controls.psd1` from `hyper-v-s2d-bm-poc/hardening/`, in the download <a href="../hyper-v-s2d-bm-poc.tar.gz">hyper-v-s2d-bm-poc.tar.gz</a>. Download it from this page and unpack it.
 - You know that the Safe tier changes 198 settings on a fresh guest, as it did in the lab, and that there is no undo script. Each run writes a JSON log with the value of each setting before the change.
 - Run the commands in PowerShell on the Hyper-V host, except where a step says to run them in the VM.
 

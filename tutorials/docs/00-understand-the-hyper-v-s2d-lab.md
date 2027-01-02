@@ -98,7 +98,7 @@ The hourly price of `bx3d-metal-48x256` and `bx2-4x16` in `eu-de` was not availa
 
 Caption: Chapters of the series.
 
-Chapters 10 to 15 teach the build by hand. The folder `hyper-v-s2d-bm-poc`, which you can download from this page as [hyper-v-s2d-bm-poc.tar.gz](../hyper-v-s2d-bm-poc.tar.gz) or get from the public repository at <https://github.com/commsology/hyper-v>, also holds a script path.
+Chapters 10 to 15 teach the build by hand. The folder `hyper-v-s2d-bm-poc`, which you can download from this page as <a href="../hyper-v-s2d-bm-poc.tar.gz">hyper-v-s2d-bm-poc.tar.gz</a> or get from the public repository at <https://github.com/commsology/hyper-v>, also holds a script path.
 
 The script `hyper-v-s2d-bm-poc/configure-and-test.ps1` runs chapters 13 to 15 and the VM tests in 12 phases. Phases 1 to 11 build and test the cluster, and phase 12 applies the Safe tier of the host hardening script (`-SkipHardening` skips it). The last run of the script, on 26 November 2026, ended with the result PASS. The script has changed since that run and has not run from end to end in its present form. The node restarts after the S2D enable (phase 7) and the hardening (phase 12) are newer than the run.
 

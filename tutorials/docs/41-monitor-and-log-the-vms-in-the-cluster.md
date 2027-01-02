@@ -165,7 +165,7 @@ In the Cloud Logs UI, open **Explore logs** and choose the guest in the **Applic
 
 ## Step 8: Create the dashboard
 
-The file `dashboard-vms-create.json` in `hyper-v-s2d-bm-poc/monitoring` (in the download [hyper-v-s2d-bm-poc.tar.gz](../hyper-v-s2d-bm-poc.tar.gz)) holds the dashboard `Hyper-V VMs` with five panels: VM CPU from the hosts, VM network received from the hosts in MB per second, guest CPU used, guest memory used and guest services running.
+The file `dashboard-vms-create.json` in `hyper-v-s2d-bm-poc/monitoring` (in the download <a href="../hyper-v-s2d-bm-poc.tar.gz">hyper-v-s2d-bm-poc.tar.gz</a>) holds the dashboard `Hyper-V VMs` with five panels: VM CPU from the hosts, VM network received from the hosts in MB per second, guest CPU used, guest memory used and guest services running.
 
 ```sh
 curl -s -X POST https://eu-de.monitoring.cloud.ibm.com/api/v3/dashboards \

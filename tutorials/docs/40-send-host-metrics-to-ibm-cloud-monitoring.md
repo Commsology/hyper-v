@@ -102,7 +102,7 @@ The query returned three instances: `POC-S2D-BM-SPIK` with 4,374 series, `S2D-BM
 
 ## Step 6: Create the dashboard
 
-A dashboard is a JSON document posted to the Monitoring API. The file `dashboard-create.json` in `hyper-v-s2d-bm-poc/monitoring` (in the download [hyper-v-s2d-bm-poc.tar.gz](../hyper-v-s2d-bm-poc.tar.gz)) holds five panels: CPU used by node, memory used by node, free space on the C: volume, network received by node (MB per second), and cluster, Hyper-V and time services running.
+A dashboard is a JSON document posted to the Monitoring API. The file `dashboard-create.json` in `hyper-v-s2d-bm-poc/monitoring` (in the download <a href="../hyper-v-s2d-bm-poc.tar.gz">hyper-v-s2d-bm-poc.tar.gz</a>) holds five panels: CPU used by node, memory used by node, free space on the C: volume, network received by node (MB per second), and cluster, Hyper-V and time services running.
 
 ```sh
 curl -s -X POST https://eu-de.monitoring.cloud.ibm.com/api/v3/dashboards \

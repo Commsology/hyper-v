@@ -190,5 +190,5 @@ To clean up, delete the cluster roles `vbr-hv-clu-lin01-n2` and `vbr-hv-clu-lin0
 
 ## Where these come from
 
-- Lab record: [Hyper-V hosts and first backup](https://github.com/commsology/veeam-vbr-13-1/blob/main/evidence/53-hyper-v-hosts-and-first-backup.md), [Hyper-V restores](https://github.com/commsology/veeam-vbr-13-1/blob/main/evidence/54-hyper-v-restores.md) and [cluster node drain](https://github.com/commsology/veeam-vbr-13-1/blob/main/evidence/77-hyper-v-cluster-node-drain.md), in the repository `commsology/veeam-vbr-13-1`.
+- Lab record: [Hyper-V hosts and first backup](https://github.com/commsology/veeam-vbr-13-1/blob/main/docs/53-hyper-v-hosts-and-first-backup.md), [Hyper-V restores](https://github.com/commsology/veeam-vbr-13-1/blob/main/docs/54-hyper-v-restores.md) and [cluster node drain](https://github.com/commsology/veeam-vbr-13-1/blob/main/docs/77-hyper-v-cluster-node-drain.md), in the repository `commsology/veeam-vbr-13-1`.
 - No Veeam documentation page is cited. The commands and results are from the lab run.

@@ -52,7 +52,7 @@ pip install mkdocs==1.6.1 mkdocs-material==9.7.5
 mkdocs build -f tutorials/mkdocs.yml
 ```
 
-The build prints five warnings about links to `hyper-v-s2d-bm-poc.tar.gz`. That archive is made by the commsology.com build from the `hyper-v-s2d-bm-poc` folder, so it is not a file in this repository. Use the folder itself.
+Some pages link to `hyper-v-s2d-bm-poc.tar.gz`. That archive is made by the commsology.com build from the `hyper-v-s2d-bm-poc` folder, so it is not a file in this repository, and those links do not work in a local build. Use the folder itself.
 
 Run the shell script tests. They need `bash` 5 (tested with 5.2) and `jq`. Some of the tests fail on the `bash` 3.2 that macOS ships.
 
